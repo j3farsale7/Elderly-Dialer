@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,19 +20,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -117,6 +116,15 @@ fun CallScreenContent(
 ) {
     var showKeypad by rememberSaveable { mutableStateOf(false) }
 
+    // Show controls during dialing, connecting, active, and holding
+    val showControls = uiState.callState == Call.STATE_ACTIVE ||
+            uiState.callState == Call.STATE_HOLDING ||
+            uiState.callState == Call.STATE_DIALING ||
+            uiState.callState == Call.STATE_CONNECTING
+
+    // Hold only works during active call
+    val showHold = uiState.callState == Call.STATE_ACTIVE || uiState.callState == Call.STATE_HOLDING
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -131,7 +139,6 @@ fun CallScreenContent(
                 .clip(RoundedCornerShape(24.dp))
                 .shadow(12.dp, RoundedCornerShape(24.dp))
         ) {
-            // Photo or placeholder
             if (uiState.photoUri != null) {
                 AsyncImage(
                     model = uiState.photoUri,
@@ -162,7 +169,7 @@ fun CallScreenContent(
                 }
             }
 
-            // Name overlay at bottom (ContactCard style)
+            // Name overlay at bottom
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -209,7 +216,7 @@ fun CallScreenContent(
                 .padding(vertical = 8.dp)
         )
 
-        // ===== MIDDLE AREA - Controls & Keypad =====
+        // ===== MIDDLE AREA =====
         Column(
             modifier = Modifier
                 .weight(0.60f)
@@ -218,7 +225,7 @@ fun CallScreenContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (uiState.callState == Call.STATE_RINGING) {
-                // Incoming call - Answer/Decline
+                // Incoming call
                 Spacer(modifier = Modifier.weight(1f))
 
                 Row(
@@ -226,9 +233,8 @@ fun CallScreenContent(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Decline button
                     RoundCallButton(
-                        icon = Icons.Default.Close,
+                        icon = Icons.Default.CallEnd,
                         label = "Decline",
                         backgroundColor = DeclineRed,
                         onClick = onDecline
@@ -236,7 +242,6 @@ fun CallScreenContent(
 
                     Spacer(modifier = Modifier.width(48.dp))
 
-                    // Answer button
                     RoundCallButton(
                         icon = Icons.Default.Call,
                         label = "Answer",
@@ -247,37 +252,39 @@ fun CallScreenContent(
 
                 Spacer(modifier = Modifier.height(32.dp))
             } else {
-                // Active/Dialing/Holding call
+                // Dialing / Connecting / Active / Holding
 
-                // Control buttons row
-                if (uiState.callState == Call.STATE_ACTIVE || uiState.callState == Call.STATE_HOLDING) {
+                // Control buttons
+                if (showControls) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
                         InCallControlButton(
-                            icon = Icons.Default.Close,
+                            icon = if (uiState.isMuted) Icons.Default.MicOff else Icons.Default.Mic,
                             label = if (uiState.isMuted) "Unmute" else "Mute",
                             isActive = uiState.isMuted,
                             onClick = onToggleMute
                         )
 
-                        InCallControlButton(
-                            icon = if (uiState.isOnHold) Icons.Default.PlayArrow else Icons.Default.Lock,
-                            label = if (uiState.isOnHold) "Resume" else "Hold",
-                            isActive = uiState.isOnHold,
-                            onClick = onToggleHold
-                        )
+                        if (showHold) {
+                            InCallControlButton(
+                                icon = if (uiState.isOnHold) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                label = if (uiState.isOnHold) "Resume" else "Hold",
+                                isActive = uiState.isOnHold,
+                                onClick = onToggleHold
+                            )
+                        }
 
                         InCallControlButton(
-                            icon = Icons.Default.KeyboardArrowUp,
+                            icon = if (uiState.isSpeakerOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                             label = "Speaker",
                             isActive = uiState.isSpeakerOn,
                             onClick = onToggleSpeaker
                         )
 
                         InCallControlButton(
-                            icon = Icons.Default.Star,
+                            icon = Icons.Default.Dialpad,
                             label = if (showKeypad) "Hide" else "Keypad",
                             isActive = showKeypad,
                             onClick = { showKeypad = !showKeypad }
@@ -287,52 +294,34 @@ fun CallScreenContent(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                // Keypad area
-                if (showKeypad && (uiState.callState == Call.STATE_ACTIVE || uiState.callState == Call.STATE_HOLDING)) {
+                // Keypad
+                if (showKeypad && showControls) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        // Row 1
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            DtmfKey('1', onDtmfDigit); DtmfKey('2', onDtmfDigit); DtmfKey('3', onDtmfDigit)
-                        }
-                        // Row 2
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            DtmfKey('4', onDtmfDigit); DtmfKey('5', onDtmfDigit); DtmfKey('6', onDtmfDigit)
-                        }
-                        // Row 3
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            DtmfKey('7', onDtmfDigit); DtmfKey('8', onDtmfDigit); DtmfKey('9', onDtmfDigit)
-                        }
-                        // Row 4
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            DtmfKey('*', onDtmfDigit); DtmfKey('0', onDtmfDigit); DtmfKey('#', onDtmfDigit)
+                        for (row in dtmfKeys.chunked(3)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                row.forEach { digit ->
+                                    DtmfKey(digit = digit, onDtmfDigit = onDtmfDigit)
+                                }
+                            }
                         }
                     }
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
                 }
 
-                // ===== END CALL BUTTON - ALWAYS VISIBLE =====
+                // ===== END CALL - ALWAYS VISIBLE =====
                 Spacer(modifier = Modifier.height(8.dp))
 
                 RoundCallButton(
-                    icon = Icons.Default.Close,
+                    icon = Icons.Default.CallEnd,
                     label = "End Call",
                     backgroundColor = DeclineRed,
                     onClick = onEndCall
@@ -344,7 +333,6 @@ fun CallScreenContent(
     }
 }
 
-// ===== ROUND CALL BUTTON (Answer / Decline / End) =====
 @Composable
 private fun RoundCallButton(
     icon: ImageVector,
@@ -410,7 +398,6 @@ private fun RoundCallButton(
     }
 }
 
-// ===== IN-CALL CONTROL BUTTON (Mute, Hold, Speaker, Keypad) =====
 @Composable
 private fun InCallControlButton(
     icon: ImageVector,
@@ -483,7 +470,6 @@ private fun InCallControlButton(
     }
 }
 
-// ===== DTMF KEY =====
 @Composable
 private fun DtmfKey(
     digit: Char,

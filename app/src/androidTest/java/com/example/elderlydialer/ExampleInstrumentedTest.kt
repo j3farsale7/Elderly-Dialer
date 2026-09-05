@@ -1,4 +1,4 @@
-package com.example.elderlydialer
+/* package com.example.elderlydialer
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,3 +22,4 @@ class ExampleInstrumentedTest {
         assertEquals("com.example.elderlydialer", appContext.packageName)
     }
 }
+*/

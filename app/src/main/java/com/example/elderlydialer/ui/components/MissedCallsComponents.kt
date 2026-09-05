@@ -87,7 +87,7 @@ fun MissedCallCircle(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = displayName.take(1).uppercase(),
+                        text = if (displayName.isBlank() || displayName == "Unknown") "?" else displayName.take(1).uppercase(),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

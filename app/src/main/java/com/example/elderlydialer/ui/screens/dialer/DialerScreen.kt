@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,9 +25,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -113,16 +113,14 @@ fun DialerScreenContent(
     onCallWithSim: (Int) -> Unit,
     onContactSelected: (Contact) -> Unit
 ) {
-    // Pre-calculate how many results to show (max 2)
     val displayResults = searchResults.take(2)
-    val hasResults = displayResults.isNotEmpty()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // ===== TOP BAR - Title left, icons adapt to theme =====
+        // ===== TOP BAR =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -140,7 +138,7 @@ fun DialerScreenContent(
 
             IconButton(onClick = onAddClick) {
                 Icon(
-                    Icons.Default.Add,
+                    Icons.Default.PersonAdd,
                     contentDescription = "Add contact",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
@@ -161,22 +159,20 @@ fun DialerScreenContent(
             }
         }
 
-        // ===== SEARCH RESULTS AREA - Fixed height, max 2 results =====
-        if (hasResults) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                displayResults.forEach { contact ->
-                    DialerSearchResultRow(
-                        contact = contact,
-                        onClick = { onContactSelected(contact) }
-                    )
-                }
+        // ===== RESULTS AREA - FIXED HEIGHT always =====
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(112.dp) // Fixed height for up to 2 results
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            displayResults.forEach { contact ->
+                DialerSearchResultRow(
+                    contact = contact,
+                    onClick = { onContactSelected(contact) }
+                )
             }
-            Spacer(modifier = Modifier.height(4.dp))
         }
 
         // ===== NUMBER + DELETE ROW =====
@@ -209,7 +205,7 @@ fun DialerScreenContent(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // ===== DIAL PAD - Fixed grid, NO scrolling =====
+        // ===== DIAL PAD - FIXED SIZE =====
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -217,26 +213,30 @@ fun DialerScreenContent(
                 .padding(horizontal = 32.dp),
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            // Row 1: 1, 2, 3
-            DialPadRow(
-                keys = dialKeysWithLetters.subList(0, 3),
-                onDigit = onDigit
-            )
-            // Row 2: 4, 5, 6
-            DialPadRow(
-                keys = dialKeysWithLetters.subList(3, 6),
-                onDigit = onDigit
-            )
-            // Row 3: 7, 8, 9
-            DialPadRow(
-                keys = dialKeysWithLetters.subList(6, 9),
-                onDigit = onDigit
-            )
-            // Row 4: *, 0, #
-            DialPadRow(
-                keys = dialKeysWithLetters.subList(9, 12),
-                onDigit = onDigit
-            )
+            for (rowKeys in dialKeysWithLetters.chunked(3)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    rowKeys.forEach { (key, letters) ->
+                        if (key == "0") {
+                            DialPadButton(
+                                label = key,
+                                subLabel = letters,
+                                onClick = { onDigit("0") },
+                                onLongClick = { onDigit("+") }
+                            )
+                        } else {
+                            DialPadButton(
+                                label = key,
+                                subLabel = letters.ifEmpty { null },
+                                onClick = { onDigit(key) },
+                                onLongClick = null
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -274,36 +274,6 @@ fun DialerScreenContent(
 }
 
 @Composable
-private fun DialPadRow(
-    keys: List<Pair<String, String>>,
-    onDigit: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        keys.forEach { (key, letters) ->
-            if (key == "0") {
-                DialPadButton(
-                    label = key,
-                    subLabel = letters,
-                    onClick = { onDigit("0") },
-                    onLongClick = { onDigit("+") }
-                )
-            } else {
-                DialPadButton(
-                    label = key,
-                    subLabel = letters.ifEmpty { null },
-                    onClick = { onDigit(key) },
-                    onLongClick = null
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun DialerSearchResultRow(
     contact: Contact,
     onClick: () -> Unit,
@@ -321,6 +291,7 @@ private fun DialerSearchResultRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .height(50.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -338,13 +309,13 @@ private fun DialerSearchResultRow(
                 indication = null,
                 onClick = onClick
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(36.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
@@ -352,7 +323,7 @@ private fun DialerSearchResultRow(
             Icon(
                 imageVector = Icons.Default.Person,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
@@ -480,10 +451,11 @@ private fun DeleteButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "⌫",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(
+            imageVector = Icons.Default.Backspace,
+            contentDescription = "Delete",
+            modifier = Modifier.size(28.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

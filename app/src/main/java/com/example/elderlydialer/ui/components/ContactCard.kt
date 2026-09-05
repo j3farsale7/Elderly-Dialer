@@ -56,11 +56,14 @@ fun ContactCard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = name,
-                    style = MaterialTheme.typography.headlineSmall,
+                    text = if (name.isBlank() || name == "Unknown" || isPhoneNumber(name)) {
+                        "?"
+                    } else {
+                        name.take(1).uppercase()
+                    },
+                    style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(8.dp)
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -87,12 +90,27 @@ fun ContactCard(
     }
 }
 
+private fun isPhoneNumber(text: String): Boolean {
+    return text.all { it.isDigit() || it == '+' || it == '-' || it == ' ' }
+}
+
 @Preview(showBackground = true, widthDp = 180)
 @Composable
 fun ContactCardPreview() {
     ElderlyDialerTheme {
         ContactCard(
             name = "John Doe",
+            photoUri = null
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 180)
+@Composable
+fun ContactCardUnknownPreview() {
+    ElderlyDialerTheme {
+        ContactCard(
+            name = "+123456789",
             photoUri = null
         )
     }

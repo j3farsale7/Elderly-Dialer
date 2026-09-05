@@ -106,12 +106,22 @@ class CallLogRepository @Inject constructor(
                 val allContacts = contactsRepository.getContactsSync()
                 val contactMap = allContacts.associateBy { normalizeNumber(it.phoneNumber) }
 
-                var recentContacts = recentStats.mapNotNull { stat ->
-                    contactMap[normalizeNumber(stat.phoneNumber)]
+                var recentContacts = recentStats.map { stat ->
+                    contactMap[normalizeNumber(stat.phoneNumber)] ?: Contact(
+                        id = stat.phoneNumber.hashCode().toLong(),
+                        name = stat.phoneNumber,
+                        phoneNumber = stat.phoneNumber,
+                        photoUri = null
+                    )
                 }
 
-                var frequentContacts = frequentStats.mapNotNull { stat ->
-                    contactMap[normalizeNumber(stat.phoneNumber)]
+                var frequentContacts = frequentStats.map { stat ->
+                    contactMap[normalizeNumber(stat.phoneNumber)] ?: Contact(
+                        id = stat.phoneNumber.hashCode().toLong(),
+                        name = stat.phoneNumber,
+                        phoneNumber = stat.phoneNumber,
+                        photoUri = null
+                    )
                 }
 
                 // 2. Fallback to system call log if Room is empty
@@ -144,13 +154,24 @@ class CallLogRepository @Inject constructor(
             limit = 50
         ).distinct().take(AppDefaults.RECENT_ROW_COUNT)
 
-        val recentContacts = recentNumbers.mapNotNull { number ->
-            contactMap[normalizeNumber(number)]
+        // Include unknown numbers as pseudo-contacts
+        val recentContacts = recentNumbers.map { number ->
+            contactMap[normalizeNumber(number)] ?: Contact(
+                id = number.hashCode().toLong(),
+                name = number,
+                phoneNumber = number,
+                photoUri = null
+            )
         }
 
         val frequentNumbers = fetchFrequentNumbers(limit = AppDefaults.TOP_CONTACTS_LIMIT)
-        val frequentContacts = frequentNumbers.mapNotNull { number ->
-            contactMap[normalizeNumber(number)]
+        val frequentContacts = frequentNumbers.map { number ->
+            contactMap[normalizeNumber(number)] ?: Contact(
+                id = number.hashCode().toLong(),
+                name = number,
+                phoneNumber = number,
+                photoUri = null
+            )
         }
 
         return TopContacts(
