@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/util/NotificationHelper.kt
 package com.example.elderlydialer.util
 
 import android.app.NotificationChannel
@@ -5,8 +6,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import com.example.elderlydialer.MainActivity
+import com.example.elderlydialer.config.AppDefaults
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,49 +20,125 @@ import javax.inject.Singleton
 class NotificationHelper @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val channelId = "missed_calls_channel"
-    private val notificationId = 1001
+    private val ongoingChannelId = "ongoing_call_channel"
+    private val missedChannelId = "missed_calls_channel"
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            channelId,
-            "Missed Calls",
-            NotificationManager.IMPORTANCE_DEFAULT
+    private val ongoingNotificationId = AppDefaults.ONGOING_CALL_NOTIFICATION_ID
+
+    private fun createChannels() {
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+
+        val ongoingChannel = NotificationChannel(
+            ongoingChannelId,
+            "Ongoing Calls",
+            NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Shows missed call count on app icon"
+            description = "Shows when a call is active"
+            setShowBadge(false)
+        }
+
+        val missedChannel = NotificationChannel(
+            missedChannelId,
+            "Missed Calls",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Shows missed calls"
             setShowBadge(true)
         }
-        val notificationManager = context.getSystemService(NotificationManager::class.java)
-        notificationManager.createNotificationChannel(channel)
+
+        notificationManager.createNotificationChannels(listOf(ongoingChannel, missedChannel))
     }
 
-    fun showMissedCallNotification(count: Int) {
-        createNotificationChannel()
+    fun showOngoingCallNotification(callerName: String?, phoneNumber: String?, photoUri: String?) {
+        createChannels()
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
             context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle("Missed Calls")
-            .setContentText("$count missed call(s)")
-            .setNumber(count) // Launchers use this for the badge count
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        val title = callerName ?: phoneNumber ?: "Unknown"
+        val photo = loadBitmapFromUri(photoUri)
+
+        val builder = NotificationCompat.Builder(context, ongoingChannelId)
+            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setContentTitle(title)
+            .setContentText("Ongoing call")
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+
+        if (photo != null) {
+            builder.setLargeIcon(photo)
+        }
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(notificationId, notification)
+        notificationManager.notify(ongoingNotificationId, builder.build())
     }
 
-    fun clearMissedCallNotification() {
+    fun clearOngoingCallNotification() {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancel(ongoingNotificationId)
+    }
+
+    fun showMissedCallNotification(
+        callerName: String?,
+        phoneNumber: String,
+        photoUri: String?,
+        count: Int,
+        notificationId: Int
+    ) {
+        createChannels()
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context, notificationId, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = callerName ?: phoneNumber
+        val text = if (count > 1) "$count missed calls" else "Missed call"
+        val photo = loadBitmapFromUri(photoUri)
+
+        val builder = NotificationCompat.Builder(context, missedChannelId)
+            .setSmallIcon(android.R.drawable.sym_call_incoming)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setNumber(count)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+            .setGroup(AppDefaults.MISSED_CALL_NOTIFICATION_GROUP)
+
+        if (photo != null) {
+            builder.setLargeIcon(photo)
+        }
+
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.notify(notificationId, builder.build())
+    }
+
+    fun clearMissedCallNotification(notificationId: Int) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(notificationId)
+    }
+
+    private fun loadBitmapFromUri(uriString: String?): Bitmap? {
+        if (uriString.isNullOrEmpty()) return null
+        return try {
+            val uri = Uri.parse(uriString)
+            context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                BitmapFactory.decodeStream(inputStream)
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 }

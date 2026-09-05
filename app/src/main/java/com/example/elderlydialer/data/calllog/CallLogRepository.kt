@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/data/calllog/CallLogRepository.kt
 package com.example.elderlydialer.data.calllog
 
 import android.Manifest
@@ -15,6 +16,7 @@ import com.example.elderlydialer.data.datastore.SettingsDataStore
 import com.example.elderlydialer.data.stats.CallStatsRepository
 import com.example.elderlydialer.domain.models.Contact
 import com.example.elderlydialer.domain.models.MissedCall
+import com.example.elderlydialer.util.PhoneNumberNormalizer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -90,55 +92,45 @@ class CallLogRepository @Inject constructor(
         }
         .combine(settingsDataStore.dismissedMissedCalls) { missedCalls, dismissedNumbers ->
             missedCalls.filter { missed ->
-                val normalized = missed.phoneNumber.filter { it.isDigit() || it == '+' }
-                !dismissedNumbers.contains(normalized)
+                !dismissedNumbers.contains(missed.normalizedNumber)
             }
         }
         .flowOn(Dispatchers.IO)
 
     fun getTopContacts(): Flow<TopContacts> = callbackFlow {
-        // 1. Try getting from local Room DB first
         launch {
+            val allContacts = withContext(Dispatchers.IO) { contactsRepository.getContactsSync() }
+            val contactMap = allContacts.associateBy { it.normalizedNumber }
+
             callStatsRepository.getRecentStats(AppDefaults.RECENT_ROW_COUNT).combine(
                 callStatsRepository.getFrequentStats(AppDefaults.TOP_CONTACTS_LIMIT)
             ) { recentStats, frequentStats ->
-
-                val allContacts = contactsRepository.getContactsSync()
-                val contactMap = allContacts.associateBy { normalizeNumber(it.phoneNumber) }
-
                 var recentContacts = recentStats.map { stat ->
-                    contactMap[normalizeNumber(stat.phoneNumber)] ?: Contact(
-                        id = stat.phoneNumber.hashCode().toLong(),
-                        name = stat.phoneNumber,
-                        phoneNumber = stat.phoneNumber,
-                        photoUri = null
-                    )
-                }
+                    val canonical = PhoneNumberNormalizer.canonical(stat.phoneNumber)
+                    contactMap[canonical] ?: pseudoContact(stat.phoneNumber)
+                }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
 
                 var frequentContacts = frequentStats.map { stat ->
-                    contactMap[normalizeNumber(stat.phoneNumber)] ?: Contact(
-                        id = stat.phoneNumber.hashCode().toLong(),
-                        name = stat.phoneNumber,
-                        phoneNumber = stat.phoneNumber,
-                        photoUri = null
-                    )
-                }
+                    val canonical = PhoneNumberNormalizer.canonical(stat.phoneNumber)
+                    contactMap[canonical] ?: pseudoContact(stat.phoneNumber)
+                }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
 
-                // 2. Fallback to system call log if Room is empty
                 if (recentContacts.isEmpty() && frequentContacts.isEmpty()) {
-                    val systemTop = withContext(Dispatchers.IO) { fetchTopContactsFromSystem() }
+                    val systemTop = withContext(Dispatchers.IO) { fetchTopContactsFromSystem(contactMap) }
                     recentContacts = systemTop.recent
                     frequentContacts = systemTop.frequent
                 }
 
-                trySend(TopContacts(recentContacts, frequentContacts))
-            }.collect {}
+                TopContacts(recentContacts, frequentContacts)
+            }.collect {
+                trySend(it)
+            }
         }
 
         awaitClose { }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun fetchTopContactsFromSystem(): TopContacts {
+    private suspend fun fetchTopContactsFromSystem(contactMap: Map<String, Contact>): TopContacts {
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.READ_CALL_LOG
@@ -146,33 +138,23 @@ class CallLogRepository @Inject constructor(
 
         if (!hasPermission) return TopContacts(emptyList(), emptyList())
 
-        val allContacts = contactsRepository.getContactsSync()
-        val contactMap = allContacts.associateBy { normalizeNumber(it.phoneNumber) }
-
         val recentNumbers = fetchCallLogNumbers(
             types = listOf(CallLog.Calls.INCOMING_TYPE, CallLog.Calls.OUTGOING_TYPE),
             limit = 50
-        ).distinct().take(AppDefaults.RECENT_ROW_COUNT)
+        )
+            .distinct()
+            .take(AppDefaults.RECENT_ROW_COUNT)
 
-        // Include unknown numbers as pseudo-contacts
         val recentContacts = recentNumbers.map { number ->
-            contactMap[normalizeNumber(number)] ?: Contact(
-                id = number.hashCode().toLong(),
-                name = number,
-                phoneNumber = number,
-                photoUri = null
-            )
-        }
+            val canonical = PhoneNumberNormalizer.canonical(number)
+            contactMap[canonical] ?: pseudoContact(number)
+        }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
 
         val frequentNumbers = fetchFrequentNumbers(limit = AppDefaults.TOP_CONTACTS_LIMIT)
-        val frequentContacts = frequentNumbers.map { number ->
-            contactMap[normalizeNumber(number)] ?: Contact(
-                id = number.hashCode().toLong(),
-                name = number,
-                phoneNumber = number,
-                photoUri = null
-            )
-        }
+
+        val frequentContacts = frequentNumbers.map { canonical ->
+            contactMap[canonical] ?: pseudoContact(canonical)
+        }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
 
         return TopContacts(
             recent = recentContacts,
@@ -180,7 +162,7 @@ class CallLogRepository @Inject constructor(
         )
     }
 
-    private fun fetchMissedCalls(): List<MissedCall> {
+    private suspend fun fetchMissedCalls(): List<MissedCall> {
         val maxAgeMillis = System.currentTimeMillis() -
                 (AppDefaults.MISSED_CALL_MAX_AGE_HOURS * 3600 * 1000L)
 
@@ -235,28 +217,38 @@ class CallLogRepository @Inject constructor(
             }
         }
 
-        val groupedByNumber = rawCalls.groupBy { it.number }
+        val allContacts = contactsRepository.getContactsSync()
+        val contactMap = allContacts.associateBy { it.normalizedNumber }
 
-        return groupedByNumber.entries
+        val groupedByCanonical = rawCalls.groupBy { raw ->
+            PhoneNumberNormalizer.canonical(raw.number)
+        }
+
+        return groupedByCanonical.entries
             .take(AppDefaults.MISSED_CALL_MAX_CONTACTS)
             .map { entry ->
-                val number = entry.key
+                val canonical = entry.key
                 val calls = entry.value
                 val latest = calls.maxByOrNull { it.date } ?: calls.first()
+                val contact = contactMap[canonical]
 
                 MissedCall(
                     id = latest.id,
-                    name = latest.name,
-                    phoneNumber = number,
-                    photoUri = latest.photoUri,
+                    name = contact?.name ?: latest.name,
+                    phoneNumber = latest.number,
+                    photoUri = contact?.photoUri ?: latest.photoUri,
                     count = calls.size,
-                    timestamp = latest.date
+                    timestamp = latest.date,
+                    contactId = contact?.id,
+                    normalizedNumber = canonical,
+                    isRealContact = contact != null
                 )
             }
     }
 
     private fun fetchCallLogNumbers(types: List<Int>, limit: Int): List<String> {
         val typeFilter = types.joinToString(",") { "$it" }
+
         val projection = arrayOf(CallLog.Calls.NUMBER)
         val selection = "${CallLog.Calls.TYPE} IN ($typeFilter)"
 
@@ -269,18 +261,22 @@ class CallLogRepository @Inject constructor(
         )
 
         val numbers = mutableListOf<String>()
+
         cursor?.use {
             val numberIndex = it.getColumnIndex(CallLog.Calls.NUMBER)
+
             while (it.moveToNext()) {
                 it.getString(numberIndex)?.let { num -> numbers.add(num) }
                 if (numbers.size >= limit) break
             }
         }
+
         return numbers
     }
 
     private fun fetchFrequentNumbers(limit: Int): List<String> {
         val projection = arrayOf(CallLog.Calls.NUMBER)
+
         val cursor = context.contentResolver.query(
             CallLog.Calls.CONTENT_URI,
             projection,
@@ -291,12 +287,16 @@ class CallLogRepository @Inject constructor(
 
         val numberCounts = mutableMapOf<String, Int>()
         var count = 0
+
         cursor?.use {
             val numberIndex = it.getColumnIndex(CallLog.Calls.NUMBER)
+
             while (it.moveToNext() && count < 500) {
                 it.getString(numberIndex)?.let { num ->
-                    val normalized = normalizeNumber(num)
-                    numberCounts[normalized] = (numberCounts[normalized] ?: 0) + 1
+                    val normalized = PhoneNumberNormalizer.canonical(num)
+                    if (normalized.isNotEmpty()) {
+                        numberCounts[normalized] = (numberCounts[normalized] ?: 0) + 1
+                    }
                 }
                 count++
             }
@@ -308,7 +308,20 @@ class CallLogRepository @Inject constructor(
             .map { it.key }
     }
 
-    private fun normalizeNumber(number: String): String {
-        return number.filter { it.isDigit() || it == '+' }
+    private fun pseudoContact(number: String): Contact {
+        val canonical = PhoneNumberNormalizer.canonical(number)
+
+        return Contact(
+            id = if (canonical.isEmpty()) {
+                number.hashCode().toLong()
+            } else {
+                canonical.hashCode().toLong()
+            },
+            name = number,
+            phoneNumber = number,
+            photoUri = null,
+            isRealContact = false,
+            normalizedNumber = canonical
+        )
     }
 }

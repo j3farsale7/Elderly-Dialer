@@ -1,6 +1,8 @@
+// app/src/main/java/com/example/elderlydialer/ui/screens/addedit/AddEditScreen.kt
 package com.example.elderlydialer.ui.screens.addedit
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -54,6 +56,11 @@ fun AddEditScreen(
     viewModel: AddEditViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+
+    // Handle system back button / swipe gesture
+    BackHandler {
+        viewModel.onBackRequested()
+    }
 
     LaunchedEffect(state.navigateBack) {
         if (state.navigateBack) {
@@ -132,7 +139,6 @@ fun AddEditScreenContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Photo area
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,7 +166,6 @@ fun AddEditScreenContent(
                             modifier = Modifier.size(72.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-
                         Text(
                             text = "Tap to add photo",
                             style = MaterialTheme.typography.titleMedium,
@@ -246,32 +251,6 @@ fun AddEditScreenContentAddPreview() {
     ElderlyDialerTheme {
         AddEditScreenContent(
             state = AddEditUiState(),
-            onNameChange = {},
-            onPhoneChange = {},
-            onSaveClick = {},
-            onDeleteClick = {},
-            onBackClick = {},
-            onConfirmDiscard = {},
-            onDismissDiscard = {},
-            onConfirmDelete = {},
-            onDismissDelete = {},
-            onPickPhoto = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 400, heightDp = 800)
-@Composable
-fun AddEditScreenContentEditPreview() {
-    ElderlyDialerTheme {
-        AddEditScreenContent(
-            state = AddEditUiState(
-                contactId = 1,
-                name = "John Doe",
-                phoneNumber = "+123456789",
-                isEditing = true,
-                errorMessage = "Name and phone number are required."
-            ),
             onNameChange = {},
             onPhoneChange = {},
             onSaveClick = {},

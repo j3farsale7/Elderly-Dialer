@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/data/datastore/SettingsDataStore.kt
 package com.example.elderlydialer.data.datastore
 
 import android.content.Context
@@ -9,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.elderlydialer.config.AppDefaults
+import com.example.elderlydialer.util.PhoneNumberNormalizer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,6 +30,7 @@ class SettingsDataStore @Inject constructor(
         val GRID_COLUMNS = intPreferencesKey("grid_columns")
         val KEYPAD_SOUND = booleanPreferencesKey("keypad_sound")
         val KEYPAD_VIBRATION = booleanPreferencesKey("keypad_vibration")
+        val VIBRATION_DURATION_MS = intPreferencesKey("vibration_duration_ms")
         val DEFAULT_COUNTRY_CODE = stringPreferencesKey("default_country_code")
         val MISSED_CALLS_CLEARED_BEFORE = longPreferencesKey("missed_calls_cleared_before")
         val DISMISSED_MISSED_CALLS = stringSetPreferencesKey("dismissed_missed_calls")
@@ -41,6 +44,7 @@ class SettingsDataStore @Inject constructor(
     val gridColumns: Flow<Int> = context.dataStore.data.map { it[Keys.GRID_COLUMNS] ?: AppDefaults.GRID_COLUMNS }
     val keypadSound: Flow<Boolean> = context.dataStore.data.map { it[Keys.KEYPAD_SOUND] ?: AppDefaults.KEYPAD_SOUND_ENABLED }
     val keypadVibration: Flow<Boolean> = context.dataStore.data.map { it[Keys.KEYPAD_VIBRATION] ?: AppDefaults.KEYPAD_VIBRATION_ENABLED }
+    val vibrationDurationMs: Flow<Int> = context.dataStore.data.map { it[Keys.VIBRATION_DURATION_MS] ?: AppDefaults.VIBRATION_DURATION_MS }
     val missedCallsClearedBefore: Flow<Long> = context.dataStore.data.map { it[Keys.MISSED_CALLS_CLEARED_BEFORE] ?: 0L }
     val dismissedMissedCalls: Flow<Set<String>> = context.dataStore.data.map { it[Keys.DISMISSED_MISSED_CALLS] ?: emptySet() }
     val longPressCallMs: Flow<Long> = context.dataStore.data.map { it[Keys.LONG_PRESS_CALL_MS] ?: AppDefaults.LONG_PRESS_CALL_MIN_MS }
@@ -52,14 +56,18 @@ class SettingsDataStore @Inject constructor(
     suspend fun setGridColumns(columns: Int) { context.dataStore.edit { it[Keys.GRID_COLUMNS] = columns } }
     suspend fun setKeypadSound(enabled: Boolean) { context.dataStore.edit { it[Keys.KEYPAD_SOUND] = enabled } }
     suspend fun setKeypadVibration(enabled: Boolean) { context.dataStore.edit { it[Keys.KEYPAD_VIBRATION] = enabled } }
+    suspend fun setVibrationDurationMs(ms: Int) { context.dataStore.edit { it[Keys.VIBRATION_DURATION_MS] = ms } }
     suspend fun clearMissedCalls() { context.dataStore.edit { it[Keys.MISSED_CALLS_CLEARED_BEFORE] = System.currentTimeMillis() } }
+
     suspend fun dismissMissedCall(phoneNumber: String) {
-        val normalized = phoneNumber.filter { it.isDigit() || it == '+' }
+        val normalized = PhoneNumberNormalizer.canonical(phoneNumber)
+        if (normalized.isEmpty()) return
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.DISMISSED_MISSED_CALLS] ?: emptySet()
             prefs[Keys.DISMISSED_MISSED_CALLS] = current + normalized
         }
     }
+
     suspend fun setLongPressCallMs(ms: Long) { context.dataStore.edit { it[Keys.LONG_PRESS_CALL_MS] = ms } }
     suspend fun setLongPressEditMs(ms: Long) { context.dataStore.edit { it[Keys.LONG_PRESS_EDIT_MS] = ms } }
 }

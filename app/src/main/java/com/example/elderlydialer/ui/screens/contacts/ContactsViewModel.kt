@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/ui/screens/contacts/ContactsViewModel.kt
 package com.example.elderlydialer.ui.screens.contacts
 
 import androidx.lifecycle.ViewModel
@@ -15,6 +16,8 @@ import com.example.elderlydialer.domain.models.MissedCall
 import com.example.elderlydialer.telecom.CallManager
 import com.example.elderlydialer.ui.screens.addedit.AddEditCoordinator
 import com.example.elderlydialer.util.CallHelper
+import com.example.elderlydialer.util.PhoneNumberNormalizer
+import com.example.elderlydialer.util.T9Utils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,28 +40,37 @@ class ContactsViewModel @Inject constructor(
 
     private val _contacts = MutableStateFlow<List<Contact>>(emptyList())
     val contacts: StateFlow<List<Contact>> = _contacts.asStateFlow()
+
     private val _missedCalls = MutableStateFlow<List<MissedCall>>(emptyList())
     val missedCalls: StateFlow<List<MissedCall>> = _missedCalls.asStateFlow()
+
     private val _topContacts = MutableStateFlow(TopContacts(emptyList(), emptyList()))
     val topContacts: StateFlow<TopContacts> = _topContacts.asStateFlow()
+
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
     private val _gridColumns = MutableStateFlow(AppDefaults.GRID_COLUMNS)
     val gridColumns: StateFlow<Int> = _gridColumns.asStateFlow()
+
     private val _sortMode = MutableStateFlow(AppDefaults.DEFAULT_SORT_MODE)
     val sortMode: StateFlow<SortMode> = _sortMode.asStateFlow()
 
     private val _longPressCallMs = MutableStateFlow(AppDefaults.LONG_PRESS_CALL_MIN_MS)
     val longPressCallMs: StateFlow<Long> = _longPressCallMs.asStateFlow()
+
     private val _longPressEditMs = MutableStateFlow(AppDefaults.LONG_PRESS_EDIT_MS)
     val longPressEditMs: StateFlow<Long> = _longPressEditMs.asStateFlow()
 
     private val _isSearchActive = MutableStateFlow(false)
     val isSearchActive: StateFlow<Boolean> = _isSearchActive.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
     private val _searchResults = MutableStateFlow<List<Contact>>(emptyList())
     val searchResults: StateFlow<List<Contact>> = _searchResults.asStateFlow()
+
     private var frequencyMap: Map<String, Int> = emptyMap()
 
     init {
@@ -71,73 +83,209 @@ class ContactsViewModel @Inject constructor(
 
     private fun loadFrequencyMap() {
         viewModelScope.launch {
-            frequencyMap = callStatsRepository.getAllStats().associate { it.phoneNumber to it.callCount }
+            frequencyMap = callStatsRepository.getAllStats()
+                .associate { it.phoneNumber to it.callCount }
+
             _contacts.value = sortContacts(_contacts.value, _sortMode.value)
         }
     }
 
     private fun observeSettings() {
         viewModelScope.launch {
-            combine(settingsDataStore.sortMode, settingsDataStore.gridColumns, settingsDataStore.longPressCallMs, settingsDataStore.longPressEditMs) { sortStr, grid, callMs, editMs ->
-                val mode = SortMode.values().firstOrNull { it.name == sortStr } ?: AppDefaults.DEFAULT_SORT_MODE
+            combine(
+                settingsDataStore.sortMode,
+                settingsDataStore.gridColumns,
+                settingsDataStore.longPressCallMs,
+                settingsDataStore.longPressEditMs
+            ) { sortStr, grid, callMs, editMs ->
+                val mode = SortMode.values().firstOrNull { it.name == sortStr }
+                    ?: AppDefaults.DEFAULT_SORT_MODE
+
                 listOf(mode, grid, callMs, editMs)
             }.collect { list ->
                 _sortMode.value = list[0] as SortMode
                 _gridColumns.value = list[1] as Int
                 _longPressCallMs.value = list[2] as Long
                 _longPressEditMs.value = list[3] as Long
-                if (!_isSearchActive.value) _contacts.value = sortContacts(_contacts.value, _sortMode.value)
+
+                if (!_isSearchActive.value) {
+                    _contacts.value = sortContacts(_contacts.value, _sortMode.value)
+                }
             }
         }
     }
 
     private fun loadContacts(showLoading: Boolean) {
         viewModelScope.launch {
-            if (showLoading) _isLoading.value = true
+            if (showLoading) {
+                _isLoading.value = true
+            }
+
             contactsRepository.getContacts().collect { list ->
                 _contacts.value = sortContacts(list, _sortMode.value)
                 _isLoading.value = false
-                if (_isSearchActive.value) applySearchFilter()
+
+                if (_isSearchActive.value) {
+                    applySearchFilter()
+                }
             }
         }
     }
 
     private fun loadCallData() {
-        viewModelScope.launch { callLogRepository.getMissedCalls().collect { _missedCalls.value = it } }
-        viewModelScope.launch { callLogRepository.getTopContacts().collect { _topContacts.value = it } }
+        viewModelScope.launch {
+            callLogRepository.getMissedCalls().collect {
+                _missedCalls.value = it
+            }
+        }
+
+        viewModelScope.launch {
+            callLogRepository.getTopContacts().collect {
+                _topContacts.value = it
+            }
+        }
     }
 
     private fun observeRefreshEvents() {
-        viewModelScope.launch { contactsRefreshBus.refreshEvents.collect { loadContacts(false); loadFrequencyMap() } }
+        viewModelScope.launch {
+            contactsRefreshBus.refreshEvents.collect {
+                loadContacts(false)
+                loadFrequencyMap()
+            }
+        }
     }
 
-    fun openSearch() { _isSearchActive.value = true; _searchQuery.value = ""; applySearchFilter() }
-    fun closeSearch() { _isSearchActive.value = false; _searchQuery.value = ""; _searchResults.value = emptyList() }
-    fun onSearchQueryChange(q: String) { _searchQuery.value = q; applySearchFilter() }
-    fun onContactCall(c: Contact) { callHelper.placeCall(c.phoneNumber) }
-    fun onContactEdit(c: Contact) { addEditCoordinator.editContact(c) }
-    fun onMissedCallCall(m: MissedCall) { callHelper.placeCall(m.phoneNumber); dismissMissedCall(m.phoneNumber) }
-    fun onMissedCallEdit(m: MissedCall) { addEditCoordinator.newContact(m.phoneNumber, m.name) }
+    fun openSearch() {
+        _isSearchActive.value = true
+        _searchQuery.value = ""
+        applySearchFilter()
+    }
+
+    fun closeSearch() {
+        _isSearchActive.value = false
+        _searchQuery.value = ""
+        _searchResults.value = emptyList()
+    }
+
+    fun onSearchQueryChange(query: String) {
+        _searchQuery.value = query
+        applySearchFilter()
+    }
+
+    fun onContactCall(contact: Contact) {
+        callHelper.placeCall(contact.phoneNumber)
+    }
+
+    fun onContactEdit(contact: Contact) {
+        if (contact.isRealContact) {
+            addEditCoordinator.editContact(contact)
+        } else {
+            val prefilledName = if (
+                contact.name.isNotBlank() &&
+                contact.name != contact.phoneNumber
+            ) {
+                contact.name
+            } else {
+                null
+            }
+
+            addEditCoordinator.newContact(
+                number = contact.phoneNumber,
+                name = prefilledName
+            )
+        }
+    }
+
+    fun onMissedCallCall(missedCall: MissedCall) {
+        callHelper.placeCall(missedCall.phoneNumber)
+        dismissMissedCall(missedCall.phoneNumber)
+    }
+
+    fun onMissedCallEdit(missedCall: MissedCall) {
+        if (missedCall.isRealContact && missedCall.contactId != null) {
+            addEditCoordinator.editContact(
+                Contact(
+                    id = missedCall.contactId,
+                    name = missedCall.name ?: missedCall.phoneNumber,
+                    phoneNumber = missedCall.phoneNumber,
+                    photoUri = missedCall.photoUri,
+                    isRealContact = true
+                )
+            )
+        } else {
+            addEditCoordinator.newContact(
+                number = missedCall.phoneNumber,
+                name = missedCall.name
+            )
+        }
+    }
+
     fun clearMissedCalls() {
         viewModelScope.launch {
             settingsDataStore.clearMissedCalls()
             callManager.clearMissedCallCount()
         }
     }
-    fun dismissMissedCall(p: String) { viewModelScope.launch { settingsDataStore.dismissMissedCall(p) } }
-    fun toggleSortMode() { viewModelScope.launch { settingsDataStore.setSortMode(if (_sortMode.value == SortMode.ALPHABETICAL) SortMode.FREQUENCY.name else SortMode.ALPHABETICAL.name) } }
+
+    fun dismissMissedCall(phoneNumber: String) {
+        viewModelScope.launch {
+            settingsDataStore.dismissMissedCall(phoneNumber)
+        }
+    }
+
+    fun toggleSortMode() {
+        viewModelScope.launch {
+            settingsDataStore.setSortMode(
+                if (_sortMode.value == SortMode.ALPHABETICAL) {
+                    SortMode.FREQUENCY.name
+                } else {
+                    SortMode.ALPHABETICAL.name
+                }
+            )
+        }
+    }
 
     private fun applySearchFilter() {
-        val q = _searchQuery.value.trim()
-        if (q.isEmpty()) { _searchResults.value = _contacts.value; return }
-        val digits = q.filter { it.isDigit() || it == '+' }
-        _searchResults.value = _contacts.value.filter { c ->
-            c.name.contains(q, true) || (digits.isNotEmpty() && c.phoneNumber.filter { it.isDigit() || it == '+' }.contains(digits))
+        val query = _searchQuery.value.trim()
+
+        if (query.isEmpty()) {
+            _searchResults.value = _contacts.value
+            return
+        }
+
+        val digitQuery = query.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        val canonicalQuery = PhoneNumberNormalizer.canonical(digitQuery)
+
+        _searchResults.value = _contacts.value.filter { contact ->
+            val nameMatches = contact.name.contains(query, ignoreCase = true)
+
+            val numberMatches = digitQuery.isNotEmpty() && contact.searchKeys.any { key ->
+                key.contains(digitQuery, ignoreCase = true) ||
+                        digitQuery.contains(key, ignoreCase = true)
+            }
+
+            val canonicalMatches = canonicalQuery.isNotEmpty() && (
+                    contact.normalizedNumber.contains(canonicalQuery.removePrefix("+")) ||
+                            canonicalQuery.contains(contact.normalizedNumber.removePrefix("+"))
+                    )
+
+            val t9Matches = T9Utils.matchesT9(query, contact.name)
+
+            nameMatches || numberMatches || canonicalMatches || t9Matches
         }
     }
 
     private fun sortContacts(contacts: List<Contact>, mode: SortMode): List<Contact> {
-        return if (mode == SortMode.ALPHABETICAL) contacts.sortedBy { it.name.lowercase() }
-        else contacts.sortedWith(compareByDescending<Contact> { frequencyMap[it.phoneNumber.filter { c -> c.isDigit() || c == '+' }] ?: 0 }.thenBy { it.name.lowercase() })
+        return if (mode == SortMode.ALPHABETICAL) {
+            contacts.sortedBy { it.name.lowercase() }
+        } else {
+            contacts.sortedWith(
+                compareByDescending<Contact> {
+                    frequencyMap[it.normalizedNumber] ?: 0
+                }.thenBy {
+                    it.name.lowercase()
+                }
+            )
+        }
     }
 }

@@ -1,9 +1,13 @@
+// app/src/main/java/com/example/elderlydialer/ui/screens/dialer/DialerViewModel.kt
 package com.example.elderlydialer.ui.screens.dialer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.elderlydialer.config.AppDefaults
 import com.example.elderlydialer.data.contacts.ContactsRepository
+import com.example.elderlydialer.data.datastore.SettingsDataStore
 import com.example.elderlydialer.domain.models.Contact
+import com.example.elderlydialer.ui.screens.addedit.AddEditCoordinator
 import com.example.elderlydialer.util.CallHelper
 import com.example.elderlydialer.util.KeypadFeedbackController
 import com.example.elderlydialer.util.SimHelper
@@ -28,7 +32,9 @@ class DialerViewModel @Inject constructor(
     private val keypadFeedback: KeypadFeedbackController,
     private val callHelper: CallHelper,
     private val contactsRepository: ContactsRepository,
-    private val simHelper: SimHelper
+    private val simHelper: SimHelper,
+    private val addEditCoordinator: AddEditCoordinator,
+    private val settingsDataStore: SettingsDataStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DialerUiState())
@@ -37,9 +43,21 @@ class DialerViewModel @Inject constructor(
     private val _availableSims = MutableStateFlow<List<SimInfo>>(emptyList())
     val availableSims: StateFlow<List<SimInfo>> = _availableSims.asStateFlow()
 
+    private val _longPressEditMs = MutableStateFlow(AppDefaults.LONG_PRESS_EDIT_MS)
+    val longPressEditMs: StateFlow<Long> = _longPressEditMs.asStateFlow()
+
     init {
         loadContacts()
         loadSims()
+        observeSettings()
+    }
+
+    private fun observeSettings() {
+        viewModelScope.launch {
+            settingsDataStore.longPressEditMs.collect { ms ->
+                _longPressEditMs.value = ms
+            }
+        }
     }
 
     private fun loadContacts() {
@@ -102,7 +120,6 @@ class DialerViewModel @Inject constructor(
     fun onCallWithSim(simIndex: Int) {
         val number = _uiState.value.enteredNumber.trim()
         if (number.isEmpty()) return
-
         val sims = _availableSims.value
         if (simIndex < sims.size) {
             callHelper.placeCall(number, sims[simIndex].handle)
@@ -113,6 +130,25 @@ class DialerViewModel @Inject constructor(
 
     fun onContactSelected(contact: Contact) {
         callHelper.placeCall(contact.phoneNumber)
+    }
+
+    fun onContactEdit(contact: Contact) {
+        if (contact.isRealContact) {
+            addEditCoordinator.editContact(contact)
+        } else {
+            val prefilledName = if (
+                contact.name.isNotBlank() &&
+                contact.name != contact.phoneNumber
+            ) {
+                contact.name
+            } else {
+                null
+            }
+            addEditCoordinator.newContact(
+                number = contact.phoneNumber,
+                name = prefilledName
+            )
+        }
     }
 
     fun clearNumber() {
@@ -126,12 +162,11 @@ class DialerViewModel @Inject constructor(
 
     private fun searchContacts(input: String, contacts: List<Contact>): List<Contact> {
         if (input.isEmpty()) return emptyList()
-
         return contacts.filter { contact ->
             val normalizedNumber = contact.phoneNumber.filter { it.isDigit() || it == '+' }
             val numberMatches = normalizedNumber.contains(input)
             val t9Matches = T9Utils.matchesT9(input, contact.name)
             numberMatches || t9Matches
-        }.take(5) // Take more, UI will show only 1-2
+        }.take(5)
     }
 }

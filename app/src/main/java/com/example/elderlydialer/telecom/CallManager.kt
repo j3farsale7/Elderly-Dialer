@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/telecom/CallManager.kt
 package com.example.elderlydialer.telecom
 
 import android.os.Build
@@ -5,6 +6,7 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import com.example.elderlydialer.data.stats.CallStatsRepository
 import com.example.elderlydialer.util.NotificationHelper
+import com.example.elderlydialer.util.PhoneNumberNormalizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +54,7 @@ class CallManager @Inject constructor(
     // Missed call tracking
     private var wasRinging = false
     private var wasAnswered = false
-    private var missedCallCount = 0
+    private val missedCallCounts = mutableMapOf<String, Int>()
 
     fun addCall(call: Call) {
         _activeCall.value = call
@@ -68,6 +70,7 @@ class CallManager @Inject constructor(
         if (_activeCall.value == call) {
             _activeCall.value = null
             _callUiState.value = CallUiState()
+            notificationHelper.clearOngoingCallNotification()
         }
     }
 
@@ -80,10 +83,10 @@ class CallManager @Inject constructor(
                 currentCallDirection = details.callDirection
             }
 
-            // Track ringing and answered state
             if (callState == Call.STATE_RINGING) {
                 wasRinging = true
             }
+
             if (callState == Call.STATE_ACTIVE) {
                 wasAnswered = true
                 if (activeCallStartTime == 0L) {
@@ -92,12 +95,45 @@ class CallManager @Inject constructor(
                 wasCallActive = true
             }
 
-            // Handle missed calls
+            val callerName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                details.contactDisplayName?.toString()
+            } else {
+                @Suppress("DEPRECATION")
+                details.callerDisplayName?.toString()
+            }
+
+            val photoUri = if (Build.VERSION.SDK_INT >= 34) {
+                details.contactPhotoUri?.toString()
+            } else {
+                null
+            }
+
+            val phoneNumberUi = details.handle?.schemeSpecificPart
+
+            // Show ongoing call notification
+            if (callState == Call.STATE_ACTIVE || callState == Call.STATE_DIALING || callState == Call.STATE_CONNECTING) {
+                notificationHelper.showOngoingCallNotification(callerName, phoneNumberUi, photoUri)
+            }
+
+            // Handle disconnect
             if (callState == Call.STATE_DISCONNECTED) {
+                notificationHelper.clearOngoingCallNotification()
+
                 if (wasRinging && !wasAnswered) {
-                    missedCallCount++
-                    notificationHelper.showMissedCallNotification(missedCallCount)
+                    val canonical = PhoneNumberNormalizer.canonical(phoneNumberUi)
+                    val currentCount = (missedCallCounts[canonical] ?: 0) + 1
+                    missedCallCounts[canonical] = currentCount
+
+                    val stableId = PhoneNumberNormalizer.stableId(phoneNumberUi)
+                    notificationHelper.showMissedCallNotification(
+                        callerName = callerName,
+                        phoneNumber = phoneNumberUi ?: "Unknown",
+                        photoUri = photoUri,
+                        count = currentCount,
+                        notificationId = stableId
+                    )
                 }
+
                 wasRinging = false
                 wasAnswered = false
 
@@ -106,8 +142,8 @@ class CallManager @Inject constructor(
                 } else {
                     0L
                 }
-                val phoneNumber = details.handle?.schemeSpecificPart ?: ""
 
+                val phoneNumber = details.handle?.schemeSpecificPart ?: ""
                 val callType = when {
                     currentCallDirection == Call.Details.DIRECTION_OUTGOING -> 2
                     currentCallDirection == Call.Details.DIRECTION_INCOMING && wasCallActive -> 1
@@ -130,21 +166,6 @@ class CallManager @Inject constructor(
                 wasCallActive = false
                 currentCallDirection = 0
             }
-
-            val callerName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                details.contactDisplayName?.toString()
-            } else {
-                @Suppress("DEPRECATION")
-                details.callerDisplayName?.toString()
-            }
-
-            val photoUri = if (Build.VERSION.SDK_INT >= 34) {
-                details.contactPhotoUri?.toString()
-            } else {
-                null
-            }
-
-            val phoneNumberUi = details.handle?.schemeSpecificPart
 
             _callUiState.value = _callUiState.value.copy(
                 hasActiveCall = true,
@@ -173,7 +194,6 @@ class CallManager @Inject constructor(
     }
 
     fun clearMissedCallCount() {
-        missedCallCount = 0
-        notificationHelper.clearMissedCallNotification()
+        missedCallCounts.clear()
     }
 }

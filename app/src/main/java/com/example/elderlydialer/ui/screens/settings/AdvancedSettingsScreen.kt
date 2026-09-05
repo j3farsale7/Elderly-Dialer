@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/ui/screens/settings/AdvancedSettingsScreen.kt
 package com.example.elderlydialer.ui.screens.settings
 
 import androidx.compose.foundation.background
@@ -66,6 +67,7 @@ fun AdvancedSettingsScreen(
         } else {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Select a mode to apply:", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+
                 modes.forEach { mode ->
                     val isActive = mode.id == activeModeId
                     Row(
@@ -80,13 +82,18 @@ fun AdvancedSettingsScreen(
                             val tapText = if (mode.instantTapToCall) "Instant tap" else "${mode.longPressCallMs}ms press"
                             Text(text = "Call: $tapText | Edit: ${mode.longPressEditMs}ms | Grid: ${mode.gridColumns} cols", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+
                         Spacer(Modifier.width(8.dp))
+
                         if (!mode.isBuiltIn) IconButton(onClick = { viewModel.deleteMode(mode.id) }) { Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error) }
                         if (mode.isBuiltIn) IconButton(onClick = { viewModel.resetMode(mode.id) }) { Icon(Icons.Default.RestartAlt, "Reset", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+
                         OutlinedButton(onClick = { editingMode = mode }, modifier = Modifier.height(40.dp)) { Text("Edit", style = MaterialTheme.typography.labelSmall) }
                     }
                 }
+
                 Spacer(Modifier.height(8.dp))
+
                 if (modes.size < 3) Button(onClick = { viewModel.addCustomMode() }, modifier = Modifier.fillMaxWidth()) { Text("Add Custom Mode (${modes.size}/3)") }
             }
         }
@@ -96,52 +103,83 @@ fun AdvancedSettingsScreen(
 @Composable
 fun ColumnScope.ModeEditor(mode: SettingsMode, onSave: (SettingsMode) -> Unit, onCancel: () -> Unit) {
     var editMode by remember { mutableStateOf(mode) }
-    val isDefaultMode = editMode.id == "default"
+    val isElderly = editMode.id == "elderly"
+    val isCustom = !editMode.isBuiltIn
 
     Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Editing: ${editMode.name}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
 
-        // Explicit Instant Tap Option (Locked for Default/Elderly mode)
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text("Instant tap to call", style = MaterialTheme.typography.bodyLarge, color = if (isDefaultMode) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f) else MaterialTheme.colorScheme.onSurface)
-            Switch(
-                checked = editMode.instantTapToCall,
-                onCheckedChange = {
-                    if (!isDefaultMode) {
+        // Instant tap to call (Hidden for Elderly)
+        if (!isElderly) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text("Instant tap to call", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                Switch(
+                    checked = editMode.instantTapToCall,
+                    onCheckedChange = {
                         editMode = editMode.copy(
                             instantTapToCall = it,
                             longPressCallMs = if (it) 0L else 500L
                         )
                     }
-                },
-                enabled = !isDefaultMode
-            )
+                )
+            }
         }
 
-        if (!editMode.instantTapToCall) {
+        // Long press to call (Shown for Elderly up to 6s, Custom up to 3s)
+        if (isElderly || (isCustom && !editMode.instantTapToCall)) {
+            val maxCallPress = if (isElderly) 6000f else 3000f
             Column {
                 Text("Long press to call: ${editMode.longPressCallMs}ms", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 Slider(
                     value = editMode.longPressCallMs.toFloat(),
                     onValueChange = { editMode = editMode.copy(longPressCallMs = it.toLong()) },
-                    valueRange = 500f..3000f,
-                    steps = 24
+                    valueRange = 500f..maxCallPress,
+                    steps = ((maxCallPress - 500) / 100).toInt() - 1
                 )
             }
         }
 
+        // Long press to edit (Default 2s, up to 4s)
         Column {
             Text("Long press to edit: ${editMode.longPressEditMs}ms", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            Slider(value = editMode.longPressEditMs.toFloat(), onValueChange = { editMode = editMode.copy(longPressEditMs = it.toLong()) }, valueRange = 1000f..8000f, steps = 69)
+            Slider(
+                value = editMode.longPressEditMs.toFloat(),
+                onValueChange = { editMode = editMode.copy(longPressEditMs = it.toLong()) },
+                valueRange = 1000f..4000f,
+                steps = 29
+            )
         }
+
         Column {
             Text("Grid columns: ${editMode.gridColumns}", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Slider(value = editMode.gridColumns.toFloat(), onValueChange = { editMode = editMode.copy(gridColumns = it.toInt()) }, valueRange = 2f..5f, steps = 2)
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Keypad sound", style = MaterialTheme.typography.bodyLarge); Switch(editMode.keypadSoundEnabled, { editMode = editMode.copy(keypadSoundEnabled = it) }) }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Keypad vibration", style = MaterialTheme.typography.bodyLarge); Switch(editMode.keypadVibrationEnabled, { editMode = editMode.copy(keypadVibrationEnabled = it) }) }
+
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text("Keypad sound", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Switch(editMode.keypadSoundEnabled, { editMode = editMode.copy(keypadSoundEnabled = it) })
+        }
+
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text("Keypad vibration", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Switch(editMode.keypadVibrationEnabled, { editMode = editMode.copy(keypadVibrationEnabled = it) })
+        }
+
+        // Vibration strength slider
+        if (editMode.keypadVibrationEnabled) {
+            Column {
+                Text("Vibration strength: ${editMode.vibrationDurationMs}ms", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                Slider(
+                    value = editMode.vibrationDurationMs.toFloat(),
+                    onValueChange = { editMode = editMode.copy(vibrationDurationMs = it.toInt()) },
+                    valueRange = 20f..200f,
+                    steps = 17
+                )
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
+
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onCancel, Modifier.weight(1f)) { Text("Cancel") }
             Button({ onSave(editMode) }, Modifier.weight(1f)) { Text("Save") }

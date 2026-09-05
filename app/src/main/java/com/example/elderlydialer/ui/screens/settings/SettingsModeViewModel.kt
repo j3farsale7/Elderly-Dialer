@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/ui/screens/settings/SettingsModeViewModel.kt
 package com.example.elderlydialer.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
@@ -42,6 +43,7 @@ class SettingsModeViewModel @Inject constructor(
             settingsDataStore.setGridColumns(mode.gridColumns)
             settingsDataStore.setKeypadSound(mode.keypadSoundEnabled)
             settingsDataStore.setKeypadVibration(mode.keypadVibrationEnabled)
+            settingsDataStore.setVibrationDurationMs(mode.vibrationDurationMs)
             settingsDataStore.setLongPressCallMs(mode.longPressCallMs)
             settingsDataStore.setLongPressEditMs(mode.longPressEditMs)
         }

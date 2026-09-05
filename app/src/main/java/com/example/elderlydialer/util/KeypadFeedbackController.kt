@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/elderlydialer/util/KeypadFeedbackController.kt
 package com.example.elderlydialer.util
 
 import android.content.Context
@@ -21,15 +22,14 @@ class KeypadFeedbackController @Inject constructor(
     @ApplicationContext private val context: Context,
     settingsDataStore: SettingsDataStore
 ) {
-    private val vibrator: Vibrator? =
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-
+    private val vibrator: Vibrator? = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     private var toneGenerator: ToneGenerator? = null
 
     var soundEnabled: Boolean = AppDefaults.KEYPAD_SOUND_ENABLED
         private set
-
     var vibrationEnabled: Boolean = AppDefaults.KEYPAD_VIBRATION_ENABLED
+        private set
+    var vibrationDurationMs: Int = AppDefaults.VIBRATION_DURATION_MS
         private set
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -38,12 +38,14 @@ class KeypadFeedbackController @Inject constructor(
         scope.launch {
             combine(
                 settingsDataStore.keypadSound,
-                settingsDataStore.keypadVibration
-            ) { sound, vibration ->
-                sound to vibration
-            }.collect { (sound, vibration) ->
+                settingsDataStore.keypadVibration,
+                settingsDataStore.vibrationDurationMs
+            ) { sound: Boolean, vibration: Boolean, duration: Int ->
+                Triple(sound, vibration, duration)
+            }.collect { (sound, vibration, duration) ->
                 soundEnabled = sound
                 vibrationEnabled = vibration
+                vibrationDurationMs = duration
             }
         }
     }
@@ -60,7 +62,6 @@ class KeypadFeedbackController @Inject constructor(
 
     fun playDigit(digit: String) {
         if (!soundEnabled) return
-
         val tone = when (digit) {
             "0" -> ToneGenerator.TONE_DTMF_0
             "1" -> ToneGenerator.TONE_DTMF_1
@@ -77,42 +78,33 @@ class KeypadFeedbackController @Inject constructor(
             "+" -> ToneGenerator.TONE_DTMF_0
             else -> return
         }
-
         try {
             ensureToneGenerator()
             toneGenerator?.startTone(tone, 120)
-        } catch (_: Exception) {
-            // Ignore sound failures; keypad must keep working.
-        }
+        } catch (_: Exception) {}
     }
 
     fun vibrateShort() {
         if (!vibrationEnabled) return
-
         try {
             vibrator?.vibrate(
                 VibrationEffect.createOneShot(
-                    35,
+                    vibrationDurationMs.toLong(),
                     VibrationEffect.DEFAULT_AMPLITUDE
                 )
             )
-        } catch (_: Exception) {
-            // Ignore vibration failures.
-        }
+        } catch (_: Exception) {}
     }
 
     fun vibrateLong() {
         if (!vibrationEnabled) return
-
         try {
             vibrator?.vibrate(
                 VibrationEffect.createOneShot(
-                    70,
+                    (vibrationDurationMs * 1.5).toLong(),
                     VibrationEffect.DEFAULT_AMPLITUDE
                 )
             )
-        } catch (_: Exception) {
-            // Ignore vibration failures.
-        }
+        } catch (_: Exception) {}
     }
 }
