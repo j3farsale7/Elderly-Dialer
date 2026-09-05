@@ -3,6 +3,7 @@ package com.example.elderlydialer.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.elderlydialer.config.SettingsMode
+import com.example.elderlydialer.data.datastore.SettingsDataStore
 import com.example.elderlydialer.data.datastore.SettingsModeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsModeViewModel @Inject constructor(
-    private val settingsModeRepository: SettingsModeRepository
+    private val settingsModeRepository: SettingsModeRepository,
+    private val settingsDataStore: SettingsDataStore
 ) : ViewModel() {
 
     private val _modes = MutableStateFlow<List<SettingsMode>>(emptyList())
@@ -28,24 +30,28 @@ class SettingsModeViewModel @Inject constructor(
     }
 
     private fun loadModes() {
-        viewModelScope.launch {
-            settingsModeRepository.modes.collect { modeList ->
-                _modes.value = modeList
-            }
-        }
+        viewModelScope.launch { settingsModeRepository.modes.collect { _modes.value = it } }
     }
 
     private fun loadActiveModeId() {
+        viewModelScope.launch { settingsModeRepository.activeModeId.collect { _activeModeId.value = it } }
+    }
+
+    private fun syncModeToDataStore(mode: SettingsMode) {
         viewModelScope.launch {
-            settingsModeRepository.activeModeId.collect { id ->
-                _activeModeId.value = id
-            }
+            settingsDataStore.setGridColumns(mode.gridColumns)
+            settingsDataStore.setKeypadSound(mode.keypadSoundEnabled)
+            settingsDataStore.setKeypadVibration(mode.keypadVibrationEnabled)
+            settingsDataStore.setLongPressCallMs(mode.longPressCallMs)
+            settingsDataStore.setLongPressEditMs(mode.longPressEditMs)
         }
     }
 
     fun setActiveMode(modeId: String) {
         viewModelScope.launch {
             settingsModeRepository.setActiveMode(modeId)
+            val mode = _modes.value.find { it.id == modeId }
+            if (mode != null) syncModeToDataStore(mode)
         }
     }
 
@@ -56,6 +62,8 @@ class SettingsModeViewModel @Inject constructor(
             if (index >= 0) {
                 currentModes[index] = mode
                 settingsModeRepository.saveModes(currentModes)
+                _modes.value = currentModes
+                if (mode.id == _activeModeId.value) syncModeToDataStore(mode)
             }
         }
     }
@@ -63,28 +71,26 @@ class SettingsModeViewModel @Inject constructor(
     fun resetMode(modeId: String) {
         viewModelScope.launch {
             settingsModeRepository.resetMode(modeId)
+            if (modeId == _activeModeId.value) {
+                val mode = _modes.value.find { it.id == modeId }
+                if (mode != null) syncModeToDataStore(mode)
+            }
         }
     }
 
     fun deleteMode(modeId: String) {
-        viewModelScope.launch {
-            settingsModeRepository.deleteMode(modeId)
-        }
+        viewModelScope.launch { settingsModeRepository.deleteMode(modeId) }
     }
 
     fun addCustomMode(): Boolean {
         val currentModes = _modes.value
         if (currentModes.size >= 3) return false
-
         val customMode = SettingsMode(
             id = "custom_${System.currentTimeMillis()}",
             name = "Custom ${currentModes.count { it.id.startsWith("custom") } + 1}",
             isBuiltIn = false
         )
-
-        viewModelScope.launch {
-            settingsModeRepository.saveModes(currentModes + customMode)
-        }
+        viewModelScope.launch { settingsModeRepository.saveModes(currentModes + customMode) }
         return true
     }
 }

@@ -10,35 +10,46 @@ import kotlinx.coroutines.launch
 
 fun Modifier.contactPressGesture(
     onCall: () -> Unit,
-    onEdit: () -> Unit
-): Modifier = this.pointerInput(onCall, onEdit) {
+    onEdit: () -> Unit,
+    callPressDuration: Long = AppDefaults.LONG_PRESS_CALL_MIN_MS,
+    editPressDuration: Long = AppDefaults.LONG_PRESS_EDIT_MS
+) = this.pointerInput(onCall, onEdit, callPressDuration, editPressDuration) {
     detectTapGestures(
+        // onTap ONLY fires if it's a successful tap (finger didn't move/scroll)
+        onTap = {
+            if (callPressDuration == 0L) {
+                onCall()
+            }
+        },
         onPress = {
-            val pressScope = this
-            val startTime = System.currentTimeMillis()
-            var editFired = false
+            // If it's instant tap mode, we do nothing here and let onTap handle it
+            if (callPressDuration == 0L) {
+                tryAwaitRelease()
+                return@detectTapGestures
+            }
 
+            var triggered = false
             coroutineScope {
-                val editJob = launch {
-                    delay(AppDefaults.LONG_PRESS_EDIT_MS)
-                    editFired = true
-                    onEdit()
-                }
-
-                val releasedNormally = pressScope.tryAwaitRelease()
-                val duration = System.currentTimeMillis() - startTime
-
-                editJob.cancel()
-
-                if (releasedNormally && !editFired) {
-                    val insideCallWindow =
-                        duration >= AppDefaults.LONG_PRESS_CALL_MIN_MS &&
-                                duration <= AppDefaults.LONG_PRESS_CALL_MAX_MS
-
-                    if (insideCallWindow) {
-                        delay(AppDefaults.LONG_PRESS_RELEASE_GRACE_MS)
+                val callJob = launch {
+                    delay(callPressDuration)
+                    if (!triggered) {
+                        triggered = true
                         onCall()
                     }
+                }
+                val editJob = launch {
+                    delay(editPressDuration)
+                    if (!triggered) {
+                        triggered = true
+                        onEdit()
+                    }
+                }
+
+                // tryAwaitRelease returns false if the gesture was cancelled (e.g. by scrolling)
+                val released = tryAwaitRelease()
+                if (!released || !triggered) {
+                    callJob.cancel()
+                    editJob.cancel()
                 }
             }
         }

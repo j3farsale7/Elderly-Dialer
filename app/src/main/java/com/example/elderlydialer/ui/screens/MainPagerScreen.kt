@@ -21,18 +21,16 @@ fun MainPagerScreen(
     onOpenSettings: () -> Unit,
     viewModel: MainPagerViewModel = hiltViewModel()
 ) {
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    // 1 = Contacts page (Main screen)
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
     val coroutineScope = rememberCoroutineScope()
 
     val addEditRequest by viewModel.addEditCoordinator.request.collectAsState()
     var contactsSearchRequested by remember { mutableStateOf(false) }
     var showAddEdit by remember { mutableStateOf(false) }
 
-    // Watch for Add/Edit requests
     LaunchedEffect(addEditRequest) {
-        if (addEditRequest != null) {
-            showAddEdit = true
-        }
+        if (addEditRequest != null) showAddEdit = true
     }
 
     if (showAddEdit) {
@@ -42,37 +40,28 @@ fun MainPagerScreen(
                 viewModel.addEditCoordinator.consume()
             },
             pendingRequest = addEditRequest,
-            onRequestConsumed = {
-                viewModel.addEditCoordinator.consume()
-            }
+            onRequestConsumed = { viewModel.addEditCoordinator.consume() }
         )
     } else {
-        HorizontalPager(state = pagerState) { page ->
+        HorizontalPager(
+            state = pagerState
+        ) { page ->
             when (page) {
                 0 -> DialerScreen(
                     onAddClick = { number ->
-                        viewModel.addEditCoordinator.newContact(
-                            number = number.ifEmpty { null }
-                        )
+                        viewModel.addEditCoordinator.newContact(number = number.ifEmpty { null })
                     },
                     onOpenContactsSearch = {
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(1)
-                        }
+                        coroutineScope.launch { pagerState.animateScrollToPage(1) }
                         contactsSearchRequested = true
                     },
                     onSettingsClick = onOpenSettings
                 )
-
                 1 -> ContactsScreen(
                     searchRequested = contactsSearchRequested,
                     onSearchConsumed = { contactsSearchRequested = false },
-                    onAddClick = {
-                        viewModel.addEditCoordinator.newContact()
-                    },
-                    onSearchClick = {
-                        // Handled internally
-                    }
+                    onAddClick = { viewModel.addEditCoordinator.newContact() },
+                    onSearchClick = {}
                 )
             }
         }

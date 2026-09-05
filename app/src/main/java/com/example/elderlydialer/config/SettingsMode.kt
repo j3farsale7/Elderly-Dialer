@@ -7,36 +7,37 @@ data class SettingsMode(
     val id: String,
     val name: String,
     val isBuiltIn: Boolean,
-    val longPressCallMs: Long = AppDefaults.LONG_PRESS_CALL_MIN_MS,
-    val longPressEditMs: Long = AppDefaults.LONG_PRESS_EDIT_MS,
-    val releaseGraceMs: Long = AppDefaults.LONG_PRESS_RELEASE_GRACE_MS,
-    val keypadSoundEnabled: Boolean = AppDefaults.KEYPAD_SOUND_ENABLED,
-    val keypadVibrationEnabled: Boolean = AppDefaults.KEYPAD_VIBRATION_ENABLED,
-    val gridColumns: Int = AppDefaults.GRID_COLUMNS,
-    val missedCallMaxAgeHours: Int = AppDefaults.MISSED_CALL_MAX_AGE_HOURS,
-    val missedCallMaxContacts: Int = AppDefaults.MISSED_CALL_MAX_CONTACTS,
-    val recentRowCount: Int = AppDefaults.RECENT_ROW_COUNT,
-    val frequentRowCount: Int = AppDefaults.FREQUENT_ROW_COUNT,
-    val topContactsLimit: Int = AppDefaults.TOP_CONTACTS_LIMIT
+    val instantTapToCall: Boolean = false,
+    val longPressCallMs: Long = 1000L,
+    val longPressEditMs: Long = 2000L,
+    val releaseGraceMs: Long = 150L,
+    val keypadSoundEnabled: Boolean = true,
+    val keypadVibrationEnabled: Boolean = true,
+    val gridColumns: Int = 3,
+    val missedCallMaxAgeHours: Int = 24,
+    val missedCallMaxContacts: Int = 5,
+    val recentRowCount: Int = 3,
+    val frequentRowCount: Int = 3,
+    val topContactsLimit: Int = 5
 ) {
     companion object {
         fun defaultMode() = SettingsMode(
             id = "default",
             name = "Default (Elderly)",
-            isBuiltIn = true
+            isBuiltIn = true,
+            instantTapToCall = false,
+            longPressCallMs = 1000L
         )
 
         fun youngMode() = SettingsMode(
             id = "young",
             name = "Young / Fast",
             isBuiltIn = true,
-            longPressCallMs = 500,
-            longPressEditMs = 2000,
-            releaseGraceMs = 100,
-            gridColumns = 4,
-            recentRowCount = 5,
-            frequentRowCount = 5,
-            topContactsLimit = 12
+            instantTapToCall = true,
+            longPressCallMs = 0L,
+            longPressEditMs = 1500L,
+            releaseGraceMs = 100L,
+            gridColumns = 4
         )
     }
 }

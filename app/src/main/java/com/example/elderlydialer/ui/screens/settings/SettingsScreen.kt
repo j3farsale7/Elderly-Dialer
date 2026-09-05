@@ -90,10 +90,12 @@ fun SettingsScreenContent(
             ) {
                 SettingsSectionTitle("General")
 
+                val controlsEnabled = !state.isAdvancedModeActive
+
                 Text(
                     text = "Theme",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (controlsEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                 )
 
                 Row(
@@ -103,21 +105,21 @@ fun SettingsScreenContent(
                     ChoiceButton(
                         text = "System",
                         selected = state.themeMode == ThemeMode.SYSTEM,
-                        onClick = { onThemeSelected(ThemeMode.SYSTEM) },
+                        onClick = { if (controlsEnabled) onThemeSelected(ThemeMode.SYSTEM) },
                         modifier = Modifier.weight(1f)
                     )
 
                     ChoiceButton(
                         text = "Light",
                         selected = state.themeMode == ThemeMode.LIGHT,
-                        onClick = { onThemeSelected(ThemeMode.LIGHT) },
+                        onClick = { if (controlsEnabled) onThemeSelected(ThemeMode.LIGHT) },
                         modifier = Modifier.weight(1f)
                     )
 
                     ChoiceButton(
                         text = "Dark",
                         selected = state.themeMode == ThemeMode.DARK,
-                        onClick = { onThemeSelected(ThemeMode.DARK) },
+                        onClick = { if (controlsEnabled) onThemeSelected(ThemeMode.DARK) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -126,7 +128,7 @@ fun SettingsScreenContent(
                     label = "Large grid mode",
                     description = "Show larger contact cards with fewer columns.",
                     checked = state.largeGridEnabled,
-                    onCheckedChange = onLargeGridChanged
+                    onCheckedChange = { if (controlsEnabled) onLargeGridChanged(it) }
                 )
 
                 SettingsSectionTitle("Dialer")
@@ -135,14 +137,14 @@ fun SettingsScreenContent(
                     label = "Keypad sound",
                     description = "Play a sound when pressing dial pad keys.",
                     checked = state.keypadSoundEnabled,
-                    onCheckedChange = onKeypadSoundChanged
+                    onCheckedChange = { if (controlsEnabled) onKeypadSoundChanged(it) }
                 )
 
                 SettingSwitchRow(
                     label = "Keypad vibration",
                     description = "Vibrate when pressing dial pad keys.",
                     checked = state.keypadVibrationEnabled,
-                    onCheckedChange = onKeypadVibrationChanged
+                    onCheckedChange = { if (controlsEnabled) onKeypadVibrationChanged(it) }
                 )
 
                 SettingsSectionTitle("Contacts")
@@ -150,7 +152,7 @@ fun SettingsScreenContent(
                 Text(
                     text = "Default sort mode",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (controlsEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                 )
 
                 Row(
@@ -160,14 +162,14 @@ fun SettingsScreenContent(
                     ChoiceButton(
                         text = "A-Z",
                         selected = state.sortMode == SortMode.ALPHABETICAL,
-                        onClick = { onSortModeSelected(SortMode.ALPHABETICAL) },
+                        onClick = { if (controlsEnabled) onSortModeSelected(SortMode.ALPHABETICAL) },
                         modifier = Modifier.weight(1f)
                     )
 
                     ChoiceButton(
                         text = "Frequency",
                         selected = state.sortMode == SortMode.FREQUENCY,
-                        onClick = { onSortModeSelected(SortMode.FREQUENCY) },
+                        onClick = { if (controlsEnabled) onSortModeSelected(SortMode.FREQUENCY) },
                         modifier = Modifier.weight(1f)
                     )
                 }

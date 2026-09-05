@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun AutoSizeText(
@@ -19,7 +19,8 @@ fun AutoSizeText(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     style: TextStyle = LocalTextStyle.current,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    textAlign: TextAlign = TextAlign.Unspecified
 ) {
     var scaledTextStyle by remember { mutableStateOf(style) }
     var readyToDraw by remember { mutableStateOf(false) }
@@ -35,6 +36,7 @@ fun AutoSizeText(
         style = scaledTextStyle,
         maxLines = maxLines,
         softWrap = false,
+        textAlign = textAlign,
         onTextLayout = { textLayoutResult ->
             if (textLayoutResult.didOverflowWidth) {
                 scaledTextStyle = scaledTextStyle.copy(

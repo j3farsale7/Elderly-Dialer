@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -31,12 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.times
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.elderlydialer.config.AppDefaults
 import com.example.elderlydialer.config.SortMode
 import com.example.elderlydialer.data.calllog.TopContacts
 import com.example.elderlydialer.domain.models.Contact
@@ -45,218 +44,106 @@ import com.example.elderlydialer.ui.components.ContactCard
 import com.example.elderlydialer.ui.components.EmptyState
 import com.example.elderlydialer.ui.components.LoadingState
 import com.example.elderlydialer.ui.components.MissedCallsRow
-import com.example.elderlydialer.ui.components.TopContactsSection
 import com.example.elderlydialer.ui.theme.ElderlyDialerTheme
 
 @Composable
 fun ContactsScreen(
-    searchRequested: Boolean = false,
-    onSearchConsumed: () -> Unit = {},
-    onAddClick: () -> Unit,
-    onSearchClick: () -> Unit,
+    searchRequested: Boolean = false, onSearchConsumed: () -> Unit = {},
+    onAddClick: () -> Unit, onSearchClick: () -> Unit,
     viewModel: ContactsViewModel = hiltViewModel()
 ) {
-    LaunchedEffect(searchRequested) {
-        if (searchRequested) {
-            viewModel.openSearch()
-            onSearchConsumed()
-        }
-    }
-
+    LaunchedEffect(searchRequested) { if (searchRequested) { viewModel.openSearch(); onSearchConsumed() } }
     val contacts by viewModel.contacts.collectAsState()
     val missedCalls by viewModel.missedCalls.collectAsState()
     val topContacts by viewModel.topContacts.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val gridColumns by viewModel.gridColumns.collectAsState()
     val sortMode by viewModel.sortMode.collectAsState()
-
+    val callMs by viewModel.longPressCallMs.collectAsState()
+    val editMs by viewModel.longPressEditMs.collectAsState()
     val isSearchActive by viewModel.isSearchActive.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val searchResults by viewModel.searchResults.collectAsState()
 
     if (isSearchActive) {
-        ContactSearchContent(
-            query = searchQuery,
-            results = searchResults,
-            onQueryChange = viewModel::onSearchQueryChange,
-            onClose = viewModel::closeSearch,
-            onContactCall = viewModel::onContactCall,
-            onContactEdit = viewModel::onContactEdit
-        )
+        ContactSearchContent(searchQuery, searchResults, viewModel::onSearchQueryChange, viewModel::closeSearch, viewModel::onContactCall, viewModel::onContactEdit)
     } else {
-        ContactsScreenContent(
-            contacts = contacts,
-            missedCalls = missedCalls,
-            topContacts = topContacts,
-            isLoading = isLoading,
-            gridColumns = gridColumns,
-            currentSortMode = sortMode,
-            onAddClick = onAddClick,
-            onSearchClick = viewModel::openSearch,
-            onClearAllClick = viewModel::clearMissedCalls,
-            onContactCall = viewModel::onContactCall,
-            onContactEdit = viewModel::onContactEdit,
-            onMissedCallCall = viewModel::onMissedCallCall,
-            onMissedCallEdit = viewModel::onMissedCallEdit
-        )
+        ContactsScreenContent(contacts, missedCalls, topContacts, isLoading, gridColumns, sortMode, callMs, editMs, onAddClick, viewModel::openSearch, viewModel::clearMissedCalls, viewModel::onContactCall, viewModel::onContactEdit, viewModel::onMissedCallCall, viewModel::onMissedCallEdit)
     }
 }
 
 @Composable
 fun ContactsScreenContent(
-    contacts: List<Contact>,
-    missedCalls: List<MissedCall>,
-    topContacts: TopContacts,
-    isLoading: Boolean,
-    gridColumns: Int,
-    currentSortMode: SortMode,
-    onAddClick: () -> Unit,
-    onSearchClick: () -> Unit,
-    onClearAllClick: () -> Unit,
-    onContactCall: (Contact) -> Unit = {},
-    onContactEdit: (Contact) -> Unit = {},
-    onMissedCallCall: (MissedCall) -> Unit = {},
-    onMissedCallEdit: (MissedCall) -> Unit = {}
+    contacts: List<Contact>, missedCalls: List<MissedCall>, topContacts: TopContacts,
+    isLoading: Boolean, gridColumns: Int, currentSortMode: SortMode,
+    callPressDuration: Long, editPressDuration: Long,
+    onAddClick: () -> Unit, onSearchClick: () -> Unit, onClearAllClick: () -> Unit,
+    onContactCall: (Contact) -> Unit = {}, onContactEdit: (Contact) -> Unit = {},
+    onMissedCallCall: (MissedCall) -> Unit = {}, onMissedCallEdit: (MissedCall) -> Unit = {}
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        // ===== TOP BAR =====
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Search button - far left, big and vivid
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable(onClick = onSearchClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp)
-                )
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // Top Bar
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).clickable(onClick = onSearchClick), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Search, "Search", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Add contact button - far right, big
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable(onClick = onAddClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.PersonAdd,
-                    contentDescription = "Add contact",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp)
-                )
+            Spacer(Modifier.weight(1f))
+            Box(modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).clickable(onClick = onAddClick), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.PersonAdd, "Add", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
             }
         }
 
-        // ===== SCROLLABLE CONTENT =====
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-            // Missed calls section - only show if there ARE missed calls
-            if (missedCalls.isNotEmpty()) {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp)
-                    ) {
-                        Text(
-                            text = "Missed Calls",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
-                        )
-                        MissedCallsRow(
-                            missedCalls = missedCalls,
-                            onClearAllClick = onClearAllClick,
-                            onMissedCall = onMissedCallCall,
-                            onMissedCallEdit = onMissedCallEdit,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+        if (isLoading && contacts.isEmpty()) {
+            Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingState() }
+        } else if (contacts.isEmpty() && missedCalls.isEmpty() && topContacts.recent.isEmpty() && topContacts.frequent.isEmpty()) {
+            Box(Modifier.fillMaxSize(), Alignment.Center) { EmptyState("No contacts found.\nTap + to add your first contact.") }
+        } else {
+            // SINGLE LAZY VERTICAL GRID - Extremely fast, no nested scrolling, no hardcoded heights
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridColumns),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (missedCalls.isNotEmpty()) {
+                    item(span = { GridItemSpan(gridColumns) }) {
+                        MissedCallsRow(missedCalls, onClearAllClick, onMissedCallCall, onMissedCallEdit, callPressDuration, editPressDuration, Modifier.fillMaxWidth())
                     }
                 }
-            }
 
-            // Top contacts section
-            if (topContacts.recent.isNotEmpty() || topContacts.frequent.isNotEmpty()) {
-                item {
-                    TopContactsSection(
-                        recent = topContacts.recent,
-                        frequent = topContacts.frequent,
-                        onContactCall = onContactCall,
-                        onContactEdit = onContactEdit,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
-            }
-
-            // Loading / Empty / Contacts Grid
-            if (isLoading) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        LoadingState()
+                if (topContacts.recent.isNotEmpty()) {
+                    item(span = { GridItemSpan(gridColumns) }) {
+                        Text("Recent", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                     }
-                }
-            } else if (contacts.isEmpty()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        EmptyState(message = "No contacts found.\nTap + to add your first contact.")
-                    }
-                }
-            } else {
-                item {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(gridColumns),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height((contacts.size / gridColumns + 1) * 180.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(
-                            items = contacts,
-                            key = { contact -> contact.id }
-                        ) { contact ->
-                            ContactCard(
-                                name = contact.name,
-                                photoUri = contact.photoUri,
-                                onCall = { onContactCall(contact) },
-                                onEdit = { onContactEdit(contact) }
-                            )
+                    item(span = { GridItemSpan(gridColumns) }) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            items(topContacts.recent, key = { "r_${it.id}" }) { c ->
+                                Box(Modifier.width(140.dp)) { ContactCard(c.name, c.photoUri, { onContactCall(c) }, { onContactEdit(c) }, callPressDuration, editPressDuration) }
+                            }
                         }
                     }
+                }
+
+                if (topContacts.frequent.isNotEmpty()) {
+                    item(span = { GridItemSpan(gridColumns) }) {
+                        Text("Frequent", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                    }
+                    item(span = { GridItemSpan(gridColumns) }) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            items(topContacts.frequent, key = { "f_${it.id}" }) { c ->
+                                Box(Modifier.width(140.dp)) { ContactCard(c.name, c.photoUri, { onContactCall(c) }, { onContactEdit(c) }, callPressDuration, editPressDuration) }
+                            }
+                        }
+                    }
+                }
+
+                item(span = { GridItemSpan(gridColumns) }) {
+                    Text("All Contacts", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                }
+
+                items(contacts, key = { it.id }) { contact ->
+                    ContactCard(contact.name, contact.photoUri, { onContactCall(contact) }, { onContactEdit(contact) }, callPressDuration, editPressDuration)
                 }
             }
         }
@@ -264,31 +151,4 @@ fun ContactsScreenContent(
 }
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
-@Composable
-fun ContactsScreenContentPreview() {
-    ElderlyDialerTheme {
-        ContactsScreenContent(
-            contacts = listOf(
-                Contact(1, "John Doe", "123456789", null),
-                Contact(2, "Mary Smith", "987654321", null)
-            ),
-            missedCalls = listOf(
-                MissedCall(10, "Missed Person", "555555555", null, 2, System.currentTimeMillis())
-            ),
-            topContacts = TopContacts(
-                recent = listOf(Contact(1, "John Doe", "123456789", null)),
-                frequent = listOf(Contact(2, "Mary Smith", "987654321", null))
-            ),
-            isLoading = false,
-            gridColumns = 3,
-            currentSortMode = SortMode.ALPHABETICAL,
-            onAddClick = {},
-            onSearchClick = {},
-            onClearAllClick = {},
-            onContactCall = {},
-            onContactEdit = {},
-            onMissedCallCall = {},
-            onMissedCallEdit = {}
-        )
-    }
-}
+@Composable fun ContactsScreenContentPreview() { ElderlyDialerTheme { ContactsScreenContent(listOf(Contact(1, "John", "123", null)), emptyList(), TopContacts(emptyList(), emptyList()), false, 3, SortMode.ALPHABETICAL, 1000, 2000, {}, {}, {}, {}, {}, {}, {}) } }

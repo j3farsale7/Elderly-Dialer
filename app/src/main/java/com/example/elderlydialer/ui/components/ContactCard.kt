@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,88 +29,42 @@ fun ContactCard(
     photoUri: String?,
     onCall: () -> Unit = {},
     onEdit: () -> Unit = {},
+    callPressDuration: Long = AppDefaults.LONG_PRESS_CALL_MIN_MS,
+    editPressDuration: Long = AppDefaults.LONG_PRESS_EDIT_MS,
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(AppDefaults.CONTACT_CARD_ASPECT_RATIO)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .contactPressGesture(
-                onCall = onCall,
-                onEdit = onEdit
-            )
+        modifier = modifier.fillMaxWidth().aspectRatio(AppDefaults.CONTACT_CARD_ASPECT_RATIO)
+            .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .contactPressGesture(onCall, onEdit, callPressDuration, editPressDuration)
     ) {
         if (photoUri != null) {
-            AsyncImage(
-                model = photoUri,
-                contentDescription = name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            AsyncImage(model = photoUri, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (name.isBlank() || name == "Unknown" || isPhoneNumber(name)) {
-                        "?"
-                    } else {
-                        name.take(1).uppercase()
-                    },
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AutoSizeText(
+                    text = if (name.isBlank() || name == "Unknown" || name.all { it.isDigit() || it == '+' || it == '-' }) "?" else name.take(1).uppercase(),
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
         }
-
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(AppDefaults.CONTACT_NAME_OVERLAY_HEIGHT_FRACTION)
-                .align(Alignment.BottomCenter)
-                .background(Color.Black.copy(alpha = 0.7f))
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(AppDefaults.CONTACT_NAME_OVERLAY_HEIGHT_FRACTION)
+                .align(Alignment.BottomCenter).background(Color.Black.copy(alpha = 0.7f))
         ) {
-            Text(
+            AutoSizeText(
                 text = name,
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 8.dp)
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 8.dp)
             )
         }
     }
 }
 
-private fun isPhoneNumber(text: String): Boolean {
-    return text.all { it.isDigit() || it == '+' || it == '-' || it == ' ' }
-}
-
 @Preview(showBackground = true, widthDp = 180)
-@Composable
-fun ContactCardPreview() {
-    ElderlyDialerTheme {
-        ContactCard(
-            name = "John Doe",
-            photoUri = null
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 180)
-@Composable
-fun ContactCardUnknownPreview() {
-    ElderlyDialerTheme {
-        ContactCard(
-            name = "+123456789",
-            photoUri = null
-        )
-    }
-}
+@Composable fun ContactCardPreview() { ElderlyDialerTheme { ContactCard("John Doe", null) } }
