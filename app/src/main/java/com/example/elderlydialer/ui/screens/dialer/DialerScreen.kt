@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,13 +47,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.elderlydialer.domain.models.Contact
+import com.example.elderlydialer.ui.components.AutoSizeText
 import com.example.elderlydialer.ui.theme.AnswerGreen
 import com.example.elderlydialer.ui.theme.ElderlyDialerTheme
 import com.example.elderlydialer.util.SimInfo
@@ -120,50 +120,67 @@ fun DialerScreenContent(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // ===== TOP BAR =====
+        // ===== TOP BAR - Same as Contacts =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Dialer",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+            // Search button - far left, big and vivid
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(onClick = onOpenContactsSearch),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = "Search",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
-            IconButton(onClick = onAddClick) {
-                Icon(
-                    Icons.Default.PersonAdd,
-                    contentDescription = "Add contact",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            IconButton(onClick = onOpenContactsSearch) {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = "Search contacts",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            // Settings button - middle
             IconButton(onClick = onSettingsClick) {
                 Icon(
                     Icons.Default.Settings,
                     contentDescription = "Settings",
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Add contact button - far right, big
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(onClick = onAddClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.PersonAdd,
+                    contentDescription = "Add contact",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
 
-        // ===== RESULTS AREA - FIXED HEIGHT always =====
+        // ===== RESULTS AREA - FIXED HEIGHT =====
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(112.dp) // Fixed height for up to 2 results
+                .height(112.dp)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -182,18 +199,22 @@ fun DialerScreenContent(
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = enteredNumber.ifEmpty { "" },
-                fontSize = getDynamicFontSize(enteredNumber.length),
-                color = if (enteredNumber.isEmpty()) {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Visible,
-                modifier = Modifier.weight(1f)
-            )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                AutoSizeText(
+                    text = enteredNumber.ifEmpty { "" },
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 36.sp
+                    ),
+                    color = if (enteredNumber.isEmpty()) {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -205,7 +226,7 @@ fun DialerScreenContent(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // ===== DIAL PAD - FIXED SIZE =====
+        // ===== DIAL PAD =====
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -249,15 +270,15 @@ fun DialerScreenContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (availableSims.size >= 2) {
-                DialCallButton(
-                    text = "Call SIM 1",
-                    containerColor = AnswerGreen,
+                SimCallButton(
+                    simIndex = 1,
+                    simColor = Color(0xFFD32F2F), // Red
                     onClick = { onCallWithSim(0) },
                     modifier = Modifier.weight(1f)
                 )
-                DialCallButton(
-                    text = "Call SIM 2",
-                    containerColor = AnswerGreen,
+                SimCallButton(
+                    simIndex = 2,
+                    simColor = Color(0xFFF57C00), // Yellow/Orange
                     onClick = { onCallWithSim(1) },
                     modifier = Modifier.weight(1f)
                 )
@@ -269,6 +290,65 @@ fun DialerScreenContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SimCallButton(
+    simIndex: Int,
+    simColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = tween(80),
+        label = "simCallScale"
+    )
+
+    val elevation by animateDpAsState(
+        targetValue = if (isPressed) 2.dp else 8.dp,
+        animationSpec = tween(80),
+        label = "simCallElevation"
+    )
+
+    Box(
+        modifier = modifier
+            .height(72.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(elevation, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(AnswerGreen)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.SimCard,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = simColor
+            )
+            Text(
+                text = "SIM $simIndex",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                maxLines = 1
+            )
         }
     }
 }
@@ -329,19 +409,15 @@ private fun DialerSearchResultRow(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            AutoSizeText(
                 text = contact.name,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurface
             )
-            Text(
+            AutoSizeText(
                 text = contact.phoneNumber,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -522,17 +598,6 @@ private fun DialCallButton(
                 maxLines = 1
             )
         }
-    }
-}
-
-private fun getDynamicFontSize(length: Int): TextUnit {
-    return when {
-        length <= 7 -> 36.sp
-        length <= 10 -> 32.sp
-        length <= 13 -> 28.sp
-        length <= 16 -> 24.sp
-        length <= 20 -> 20.sp
-        else -> 16.sp
     }
 }
 

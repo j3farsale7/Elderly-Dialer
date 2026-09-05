@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,18 +26,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.elderlydialer.config.SortMode
 import com.example.elderlydialer.config.ThemeMode
 import com.example.elderlydialer.ui.components.AppTopBar
+import com.example.elderlydialer.ui.components.LargeButton
 import com.example.elderlydialer.ui.components.LoadingState
 import com.example.elderlydialer.ui.theme.ElderlyDialerTheme
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onNavigateToAdvanced: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -44,6 +48,7 @@ fun SettingsScreen(
     SettingsScreenContent(
         state = state,
         onBackClick = onBack,
+        onNavigateToAdvanced = onNavigateToAdvanced,
         onThemeSelected = viewModel::setThemeMode,
         onLargeGridChanged = viewModel::setLargeGridEnabled,
         onKeypadSoundChanged = viewModel::setKeypadSoundEnabled,
@@ -57,6 +62,7 @@ fun SettingsScreen(
 fun SettingsScreenContent(
     state: SettingsUiState,
     onBackClick: () -> Unit,
+    onNavigateToAdvanced: () -> Unit,
     onThemeSelected: (ThemeMode) -> Unit,
     onLargeGridChanged: (Boolean) -> Unit,
     onKeypadSoundChanged: (Boolean) -> Unit,
@@ -86,7 +92,8 @@ fun SettingsScreenContent(
 
                 Text(
                     text = "Theme",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Row(
@@ -142,7 +149,8 @@ fun SettingsScreenContent(
 
                 Text(
                     text = "Default sort mode",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Row(
@@ -164,11 +172,19 @@ fun SettingsScreenContent(
                     )
                 }
 
+                SettingsSectionTitle("Modes")
+
+                LargeButton(
+                    text = "Advanced Settings & Modes",
+                    onClick = onNavigateToAdvanced
+                )
+
                 SettingsSectionTitle("Privacy")
 
                 Text(
                     text = "All contacts, call history, and settings stay on this phone. No analytics, no cloud sync, no accounts.",
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -180,6 +196,7 @@ fun SettingsSectionTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp)
     )
 }
@@ -262,7 +279,8 @@ fun ChoiceButton(
                 MaterialTheme.colorScheme.onPrimaryContainer
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
-            }
+            },
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -276,6 +294,7 @@ fun SettingsScreenContentPreview() {
                 isLoading = false
             ),
             onBackClick = {},
+            onNavigateToAdvanced = {},
             onThemeSelected = {},
             onLargeGridChanged = {},
             onKeypadSoundChanged = {},

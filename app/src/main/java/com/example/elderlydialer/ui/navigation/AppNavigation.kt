@@ -12,6 +12,7 @@ import com.example.elderlydialer.ui.screens.MainPagerScreen
 import com.example.elderlydialer.ui.screens.call.CallScreen
 import com.example.elderlydialer.ui.screens.settings.SettingsScreen
 import kotlinx.coroutines.delay
+import com.example.elderlydialer.ui.screens.settings.AdvancedSettingsScreen
 
 @Composable
 fun AppNavigation(navController: NavHostController) {
@@ -50,6 +51,17 @@ fun AppNavigation(navController: NavHostController) {
 
         composable(Screen.Settings.route) {
             SettingsScreen(
+                onBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToAdvanced = {
+                    navController.navigate("advanced_settings")
+                }
+            )
+        }
+
+        composable("advanced_settings") {
+            AdvancedSettingsScreen(
                 onBack = {
                     navController.popBackStack()
                 }
