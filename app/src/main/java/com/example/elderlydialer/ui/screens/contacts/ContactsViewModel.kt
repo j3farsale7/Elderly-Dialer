@@ -12,6 +12,7 @@ import com.example.elderlydialer.data.datastore.SettingsDataStore
 import com.example.elderlydialer.data.stats.CallStatsRepository
 import com.example.elderlydialer.domain.models.Contact
 import com.example.elderlydialer.domain.models.MissedCall
+import com.example.elderlydialer.telecom.CallManager
 import com.example.elderlydialer.ui.screens.addedit.AddEditCoordinator
 import com.example.elderlydialer.util.CallHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +31,8 @@ class ContactsViewModel @Inject constructor(
     private val callHelper: CallHelper,
     private val addEditCoordinator: AddEditCoordinator,
     private val settingsDataStore: SettingsDataStore,
-    private val callStatsRepository: CallStatsRepository
+    private val callStatsRepository: CallStatsRepository,
+    private val callManager: CallManager
 ) : ViewModel() {
 
     private val _contacts = MutableStateFlow<List<Contact>>(emptyList())
@@ -116,7 +118,12 @@ class ContactsViewModel @Inject constructor(
     fun onContactEdit(c: Contact) { addEditCoordinator.editContact(c) }
     fun onMissedCallCall(m: MissedCall) { callHelper.placeCall(m.phoneNumber); dismissMissedCall(m.phoneNumber) }
     fun onMissedCallEdit(m: MissedCall) { addEditCoordinator.newContact(m.phoneNumber, m.name) }
-    fun clearMissedCalls() { viewModelScope.launch { settingsDataStore.clearMissedCalls() } }
+    fun clearMissedCalls() {
+        viewModelScope.launch {
+            settingsDataStore.clearMissedCalls()
+            callManager.clearMissedCallCount()
+        }
+    }
     fun dismissMissedCall(p: String) { viewModelScope.launch { settingsDataStore.dismissMissedCall(p) } }
     fun toggleSortMode() { viewModelScope.launch { settingsDataStore.setSortMode(if (_sortMode.value == SortMode.ALPHABETICAL) SortMode.FREQUENCY.name else SortMode.ALPHABETICAL.name) } }
 

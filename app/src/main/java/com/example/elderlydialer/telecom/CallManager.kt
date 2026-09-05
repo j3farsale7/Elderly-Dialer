@@ -4,6 +4,7 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import com.example.elderlydialer.data.stats.CallStatsRepository
+import com.example.elderlydialer.util.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,21 +28,14 @@ data class CallUiState(
 
 @Singleton
 class CallManager @Inject constructor(
-    private val callStatsRepository: CallStatsRepository
+    private val callStatsRepository: CallStatsRepository,
+    private val notificationHelper: NotificationHelper
 ) {
-
     private val _activeCall = MutableStateFlow<Call?>(null)
     val activeCall: StateFlow<Call?> = _activeCall.asStateFlow()
 
     private val _callUiState = MutableStateFlow(CallUiState())
     val callUiState: StateFlow<CallUiState> = _callUiState.asStateFlow()
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    // Track call metadata for statistics
-    private var activeCallStartTime: Long = 0L
-    private var wasCallActive: Boolean = false
-    private var currentCallDirection: Int = 0 // 0=unknown, 1=incoming, 2=outgoing
 
     private val _availableRoutes = MutableStateFlow<Int>(0)
     val availableRoutes: StateFlow<Int> = _availableRoutes.asStateFlow()
@@ -49,11 +43,24 @@ class CallManager @Inject constructor(
     private val _currentRoute = MutableStateFlow(0)
     val currentRoute: StateFlow<Int> = _currentRoute.asStateFlow()
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private var activeCallStartTime: Long = 0L
+    private var wasCallActive: Boolean = false
+    private var currentCallDirection: Int = 0
+
+    // Missed call tracking
+    private var wasRinging = false
+    private var wasAnswered = false
+    private var missedCallCount = 0
+
     fun addCall(call: Call) {
         _activeCall.value = call
         wasCallActive = false
         activeCallStartTime = 0L
         currentCallDirection = 0
+        wasRinging = false
+        wasAnswered = false
         updateUiState(call)
     }
 
@@ -69,21 +76,31 @@ class CallManager @Inject constructor(
             val details = call.details ?: return
             val callState = call.state
 
-            // Track direction (API 29+)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 currentCallDirection = details.callDirection
             }
 
-            // Track active call duration
+            // Track ringing and answered state
+            if (callState == Call.STATE_RINGING) {
+                wasRinging = true
+            }
             if (callState == Call.STATE_ACTIVE) {
+                wasAnswered = true
                 if (activeCallStartTime == 0L) {
                     activeCallStartTime = System.currentTimeMillis()
                 }
                 wasCallActive = true
             }
 
-            // Record call to local DB when it ends
+            // Handle missed calls
             if (callState == Call.STATE_DISCONNECTED) {
+                if (wasRinging && !wasAnswered) {
+                    missedCallCount++
+                    notificationHelper.showMissedCallNotification(missedCallCount)
+                }
+                wasRinging = false
+                wasAnswered = false
+
                 val durationSeconds = if (activeCallStartTime > 0L) {
                     (System.currentTimeMillis() - activeCallStartTime) / 1000
                 } else {
@@ -91,8 +108,6 @@ class CallManager @Inject constructor(
                 }
                 val phoneNumber = details.handle?.schemeSpecificPart ?: ""
 
-                // Determine call type based on direction and whether it was answered
-                // 1 = Incoming, 2 = Outgoing, 3 = Missed
                 val callType = when {
                     currentCallDirection == Call.Details.DIRECTION_OUTGOING -> 2
                     currentCallDirection == Call.Details.DIRECTION_INCOMING && wasCallActive -> 1
@@ -111,7 +126,6 @@ class CallManager @Inject constructor(
                     }
                 }
 
-                // Reset tracking variables for the next call
                 activeCallStartTime = 0L
                 wasCallActive = false
                 currentCallDirection = 0
@@ -158,5 +172,8 @@ class CallManager @Inject constructor(
         _callUiState.value = _callUiState.value.copy(photoUri = photoUri)
     }
 
-
+    fun clearMissedCallCount() {
+        missedCallCount = 0
+        notificationHelper.clearMissedCallNotification()
+    }
 }
