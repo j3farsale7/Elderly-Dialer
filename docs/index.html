@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elderly Dialer: the phone app that doesn't need reading</title>
+  <meta name="description" content="A free Android phone app for elderly people, including those who cannot read. See a face, tap it, talk.">
+  <meta name="theme-color" content="#0B6B5A">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Elderly Dialer | هاتف المسنين">
+  <meta property="og:description" content="See a face. Tap. Talk. A free Android phone app for elderly people, including those who cannot read.">
+  <meta property="og:image" content="https://elderlydialer.jaafarsaleh.dev/images/icon.png">
+  <meta property="og:url" content="https://elderlydialer.jaafarsaleh.dev/">
+
+  <link rel="icon" type="image/png" href="images/icon.png">
+  <link rel="apple-touch-icon" href="images/icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="is-loading">
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img src="images/icon.png" alt="" width="44" height="44">
+        <span data-i18n="hero.appName">Elderly Dialer</span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#story" data-i18n="nav.story">Why</a>
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#screenshots" data-i18n="nav.screenshots">Screenshots</a>
+        <a href="#videos" data-i18n="nav.videos" data-videos-only hidden>Videos</a>
+        <a href="#start" data-i18n="nav.start">Get started</a>
+      </nav>
+      <button class="lang-toggle" id="langToggle" type="button"
+              data-i18n="nav.switchLanguage" data-i18n-aria="nav.switchLanguageLabel">عربي</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="top">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <h1 class="tagline" data-i18n="hero.tagline">See a face. Tap. Talk.</h1>
+          <p class="hero-sub" data-i18n="hero.subtitle"></p>
+
+          <div class="store-buttons">
+            <a class="btn btn-download" data-apk-link href="#">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="btn-text">
+                <small data-i18n="hero.downloadSmall">Free APK</small>
+                <strong data-i18n="hero.download">Download for Android</strong>
+              </span>
+            </a>
+            <a class="btn btn-play" data-play-link href="#">
+              <svg class="btn-icon play-logo" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 2.6v18.8c0 .4.4.7.8.5L15 12 4.8 2.1c-.4-.2-.8.1-.8.5z" fill="#00D7FE"/>
+                <path d="M15 12l3.3-3.3-12.9-7C5.1 1.5 4.8 1.6 4.6 1.8z" fill="#00F076"/>
+                <path d="M15 12L4.6 22.2c.2.2.5.3.8.1l12.9-7z" fill="#FF3A44"/>
+                <path d="M18.3 8.7L15 12l3.3 3.3 3.3-1.9c.7-.4.7-1.5 0-1.9z" fill="#FFD500"/>
+              </svg>
+              <span class="btn-text">
+                <small data-i18n="hero.playSmall">Get it on</small>
+                <strong data-i18n="hero.play">Google Play</strong>
+              </span>
+            </a>
+          </div>
+
+          <ul class="hero-meta">
+            <li><span data-i18n="hero.metaVersion">Version</span> <span data-config="version"></span></li>
+            <li data-i18n="hero.metaAndroid">Android 10 or newer</li>
+            <li data-i18n="hero.metaFree">Free, no ads</li>
+          </ul>
+        </div>
+
+        <!-- Phone drawn with CSS: a grid of family "faces" -->
+        <div class="hero-art" aria-hidden="true">
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="mini-bar"></div>
+              <div class="mini-missed">
+                <span class="mini-dot c3"><i>3</i></span>
+                <span class="mini-dot c5"></span>
+              </div>
+              <div class="mini-grid">
+                <span class="face c1">S</span>
+                <span class="face c2">M</span>
+                <span class="face c4">A</span>
+                <span class="face c6">L</span>
+                <span class="face c7">H</span>
+                <span class="face c8">N</span>
+                <span class="face c3">R</span>
+                <span class="face c5">Y</span>
+                <span class="face c2">K</span>
+              </div>
+              <div class="mini-call"></div>
+            </div>
+          </div>
+          <div class="tap-ring"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STORY / MOTIVE ============ -->
+    <section class="story" id="story">
+      <div class="wrap story-inner">
+        <p class="eyebrow" data-i18n="story.eyebrow">Why I built it</p>
+        <h2 data-i18n="story.title">Made for my grandma</h2>
+        <figure class="quote-card">
+          <svg class="quote-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 34c0-9 4-16 13-20l2 4c-5 2-7 6-7 9h6v13H8zm20 0c0-9 4-16 13-20l2 4c-5 2-7 6-7 9h6v13H28z" fill="currentColor"/></svg>
+          <blockquote data-i18n="story.quote"></blockquote>
+          <figcaption>
+            <strong data-i18n="story.author">Jaafar Saleh</strong>
+            <span data-i18n="story.role"></span>
+          </figcaption>
+        </figure>
+        <p class="story-body" data-i18n="story.body"></p>
+      </div>
+    </section>
+
+    <!-- ============ PRINCIPLES ============ -->
+    <section class="principles">
+      <div class="wrap">
+        <h2 data-i18n="principles.title">A phone that works without reading</h2>
+        <div class="principle-grid" id="principleList"></div>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="features" id="features">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="features.eyebrow">Features</p>
+        <h2 data-i18n="features.title"></h2>
+        <div class="feature-grid" id="featureList"></div>
+      </div>
+    </section>
+
+    <!-- ============ SCREENSHOTS ============ -->
+    <section class="screenshots" id="screenshots">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="screenshots.eyebrow">Screenshots</p>
+            <h2 data-i18n="screenshots.title">Take a look</h2>
+          </div>
+          <div class="carousel-controls">
+            <button type="button" class="round-btn" id="shotPrev" data-i18n-aria="screenshots.prev">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="round-btn" id="shotNext" data-i18n-aria="screenshots.next">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="shot-track" id="shotList" tabindex="0"></div>
+    </section>
+
+    <!-- ============ VIDEOS (turn on in config.js: showVideos) ============ -->
+    <section class="videos" id="videos" hidden>
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="videos.eyebrow">Videos</p>
+        <h2 data-i18n="videos.title">See how it works</h2>
+        <div class="video-grid" id="videoList"></div>
+      </div>
+    </section>
+
+    <!-- ============ GET STARTED ============ -->
+    <section class="start" id="start">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="start.eyebrow">Get started</p>
+        <h2 data-i18n="start.title"></h2>
+        <ol class="steps" id="stepList"></ol>
+        <div class="good-to-know">
+          <h3 data-i18n="start.requirementsTitle">Good to know</h3>
+          <ul id="requirementList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CALL TO ACTION ============ -->
+    <section class="cta">
+      <div class="wrap cta-inner">
+        <h2 data-i18n="cta.title"></h2>
+        <p data-i18n="cta.text"></p>
+        <div class="store-buttons">
+          <a class="btn btn-download btn-on-dark" data-apk-link href="#">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-text">
+              <small data-i18n="hero.downloadSmall">Free APK</small>
+              <strong data-i18n="hero.download">Download for Android</strong>
+            </span>
+          </a>
+          <a class="btn btn-play" data-play-link href="#">
+            <svg class="btn-icon play-logo" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 2.6v18.8c0 .4.4.7.8.5L15 12 4.8 2.1c-.4-.2-.8.1-.8.5z" fill="#00D7FE"/>
+              <path d="M15 12l3.3-3.3-12.9-7C5.1 1.5 4.8 1.6 4.6 1.8z" fill="#00F076"/>
+              <path d="M15 12L4.6 22.2c.2.2.5.3.8.1l12.9-7z" fill="#FF3A44"/>
+              <path d="M18.3 8.7L15 12l3.3 3.3 3.3-1.9c.7-.4.7-1.5 0-1.9z" fill="#FFD500"/>
+            </svg>
+            <span class="btn-text">
+              <small data-i18n="hero.playSmall">Get it on</small>
+              <strong data-i18n="hero.play">Google Play</strong>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>
+        <span data-i18n="footer.madeBy">Made with love for my grandma by</span>
+        <a data-config-href="portfolioUrl" href="https://jaafarsaleh.dev" data-i18n="story.author">Jaafar Saleh</a>
+      </p>
+      <ul class="footer-links">
+        <li><a data-config-href="sourceCodeUrl" href="https://github.com/j3farsale7/Elderly-Dialer" data-i18n="footer.source">Source code on GitHub</a></li>
+        <li><a data-config-href="portfolioUrl" href="https://jaafarsaleh.dev" data-i18n="footer.portfolio">More projects</a></li>
+        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" data-i18n="footer.license">CC BY-NC-SA 4.0</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- "Coming soon" message for the inactive Google Play button -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="assets/main.js"></script>
+</body>
+</html>

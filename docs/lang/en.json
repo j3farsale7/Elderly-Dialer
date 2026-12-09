@@ -1,0 +1,171 @@
+{
+  "meta": {
+    "title": "Elderly Dialer: the phone app that doesn't need reading",
+    "description": "A free Android phone app for elderly people, including those who cannot read. See a face, tap it, talk."
+  },
+  "nav": {
+    "story": "Why",
+    "features": "Features",
+    "screenshots": "Screenshots",
+    "videos": "Videos",
+    "start": "Get started",
+    "switchLanguage": "عربي",
+    "switchLanguageLabel": "اقرأ هذه الصفحة بالعربية"
+  },
+  "hero": {
+    "appName": "Elderly Dialer",
+    "tagline": "See a face. Tap. Talk.",
+    "subtitle": "A phone app for grandparents, including those who cannot read. Family faces fill the screen. Tap one, and the call starts.",
+    "download": "Download for Android",
+    "downloadSmall": "Free APK",
+    "play": "Google Play",
+    "playSmall": "Get it on",
+    "comingSoon": "Coming soon to Google Play",
+    "metaVersion": "Version",
+    "metaAndroid": "Android 10 or newer",
+    "metaFree": "Free, no ads"
+  },
+  "story": {
+    "eyebrow": "Why I built it",
+    "title": "Made for my grandma",
+    "quote": "I couldn't find an app on Google Play that was easy and simple enough for people who can't see well, or can't read in the first place. So I designed one for my grandma.",
+    "author": "Jaafar Saleh",
+    "role": "Developer, and grandson",
+    "body": "Every choice in the app came from watching her use a phone: big faces instead of names, green for call and red for hang up, and nothing small to read or tap by mistake."
+  },
+  "principles": {
+    "title": "A phone that works without reading",
+    "items": [
+      {
+        "title": "Faces, not names",
+        "text": "Photos fill each card. No photo? A big first letter on its own colour, the same everywhere."
+      },
+      {
+        "title": "One colour, one meaning",
+        "text": "Green always means call or answer. Red always means hang up or missed."
+      },
+      {
+        "title": "Big targets",
+        "text": "Every button is large, and the main ones are wide. Shaky hands are fine."
+      },
+      {
+        "title": "Things stay put",
+        "text": "End Call never moves. The home screen always opens on the faces."
+      }
+    ]
+  },
+  "features": {
+    "eyebrow": "Features",
+    "title": "Everything a phone needs, nothing it doesn't",
+    "items": [
+      {
+        "icon": "faces",
+        "title": "Photo contact grid",
+        "text": "Large photo cards, 3 across (2 in large mode). Tap to call. Hold for 2 seconds to edit, with a buzz to confirm."
+      },
+      {
+        "icon": "missed",
+        "title": "Missed calls you can see",
+        "text": "Round photos with a red ring and a badge showing how many times that person called."
+      },
+      {
+        "icon": "sections",
+        "title": "The right people first",
+        "text": "Missed calls, then Recent, Most called, and everyone else, each marked with an icon."
+      },
+      {
+        "icon": "dialpad",
+        "title": "Big dial pad",
+        "text": "Huge keys that always fit the screen, matching contacts shown as faces, and SIM cards picked by colour."
+      },
+      {
+        "icon": "call",
+        "title": "Simple call screen",
+        "text": "The caller's photo, a giant green Answer and red Decline, and an End Call button that never moves."
+      },
+      {
+        "icon": "add",
+        "title": "Add someone in 4 steps",
+        "text": "A photo, a name, a number, one big Save button. Photos are rotated and cropped automatically."
+      },
+      {
+        "icon": "caregiver",
+        "title": "Caregiver settings",
+        "text": "Tucked away for family. An Elderly mode adds bigger cards, stronger vibration and a firmer press to call."
+      },
+      {
+        "icon": "language",
+        "title": "Arabic and English",
+        "text": "Follows the phone's language, with a right-to-left layout and Arabic-Indic digits."
+      },
+      {
+        "icon": "privacy",
+        "title": "Private by design",
+        "text": "No internet, no account, no ads, no tracking. Contacts stay on the phone."
+      }
+    ]
+  },
+  "screenshots": {
+    "eyebrow": "Screenshots",
+    "title": "Take a look",
+    "prev": "Previous screenshot",
+    "next": "Next screenshot",
+    "captions": {
+      "home": "Home: family faces, tap to call",
+      "recent": "Recent and most called come first",
+      "dialpad": "A dial pad with huge keys and SIM colours",
+      "incoming": "Incoming call: green answers",
+      "incall": "In call: red always hangs up",
+      "add": "Add a person in 4 steps",
+      "search": "Search by name or number",
+      "settings": "Simple settings for the family",
+      "modes": "Standard and Elderly modes"
+    }
+  },
+  "videos": {
+    "eyebrow": "Videos",
+    "title": "See how it works",
+    "play": "Play video",
+    "titles": {
+      "intro": "Elderly Dialer in one minute"
+    }
+  },
+  "start": {
+    "eyebrow": "Get started",
+    "title": "Set it up once, for someone you love",
+    "steps": [
+      {
+        "title": "Download",
+        "text": "Tap \"Download for Android\" on their phone and open the file."
+      },
+      {
+        "title": "Allow the install",
+        "text": "If Android asks, allow installing from this source, then tap Install."
+      },
+      {
+        "title": "Make it the phone app",
+        "text": "Open Elderly Dialer and accept it as the default phone app, so it can make and answer calls."
+      },
+      {
+        "title": "Add the family",
+        "text": "Tap + and add each person with a clear photo of their face. That's it."
+      }
+    ],
+    "requirementsTitle": "Good to know",
+    "requirements": [
+      "Android 10 or newer. Not available for iPhone.",
+      "Makes and receives normal phone calls. No video calls, messages or SOS alerts.",
+      "Contacts are saved as normal phone contacts, so they stay even if the app is removed."
+    ]
+  },
+  "cta": {
+    "title": "Give them a phone they can use on their own",
+    "text": "Free to download. Set it up in a few minutes."
+  },
+  "footer": {
+    "madeBy": "Made with love for my grandma by",
+    "source": "Source code on GitHub",
+    "license": "Free for non-commercial use (CC BY-NC-SA 4.0)",
+    "portfolio": "More projects"
+  }
+}
