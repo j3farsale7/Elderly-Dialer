@@ -1,9 +1,6 @@
 // app/src/main/java/com/example/elderlydialer/ui/components/MissedCallsComponents.kt
 package com.example.elderlydialer.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,9 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CallMissed
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,17 +33,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
+import com.example.elderlydialer.R
 import com.example.elderlydialer.config.AppDefaults
 import com.example.elderlydialer.domain.models.MissedCall
-import com.example.elderlydialer.ui.theme.DeclineRed
+import com.example.elderlydialer.ui.theme.MissedRed
+
+private val MissedAvatarSize = 84.dp
+private val MissedItemWidth = 96.dp
 
 @Composable
 fun MissedCallCircle(
@@ -56,36 +53,17 @@ fun MissedCallCircle(
     onCall: () -> Unit = {},
     onEdit: () -> Unit = {},
     editPressDuration: Long = AppDefaults.LONG_PRESS_EDIT_MS,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    colorKey: String = name.orEmpty()
 ) {
-    val displayName = name ?: "Unknown"
-
+    val displayName = name ?: "?"
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val borderColor by animateColorAsState(
-        targetValue = if (isPressed) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            Color.Transparent
-        },
-        animationSpec = tween(80),
-        label = "missedCallBorderColor"
-    )
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = tween(80),
-        label = "missedCallScale"
-    )
-
     Column(
         modifier = modifier
-            .width(88.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .width(MissedItemWidth)
+            .pressScale(interactionSource, 0.94f)
             .contactPress(
                 interactionSource = interactionSource,
                 onCall = onCall,
@@ -94,83 +72,59 @@ fun MissedCallCircle(
             ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .border(
-                    width = 3.dp,
-                    color = borderColor,
-                    shape = CircleShape
-                )
-        ) {
-            if (photoUri != null) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(photoUri)
-                        .crossfade(false)
-                        .memoryCachePolicy(CachePolicy.ENABLED)
-                        .build(),
-                    contentDescription = displayName,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AutoSizeText(
-                        text = if (displayName.isBlank() || displayName == "Unknown") {
-                            "?"
-                        } else {
-                            displayName.take(1).uppercase()
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = Icons.Default.Call,
-                contentDescription = "Missed",
-                tint = Color.White,
+        Box(modifier = Modifier.size(MissedAvatarSize)) {
+            // Red ring = "missed" at a glance, no reading needed.
+            ContactAvatar(
+                name = name,
+                photoUri = photoUri,
+                colorKey = colorKey,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .size(26.dp)
-                    .background(DeclineRed, CircleShape)
-                    .padding(5.dp)
+                    .fillMaxSize()
+                    .border(
+                        width = 4.dp,
+                        color = if (isPressed) MaterialTheme.colorScheme.primary else MissedRed,
+                        shape = CircleShape
+                    )
+                    .padding(6.dp)
             )
 
-            if (count > 1) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(24.dp)
-                        .background(MaterialTheme.colorScheme.error, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MissedRed)
+                    .border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (count > 1) {
                     Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onError
+                        text = if (count > 9) "9+" else count.toString(),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.dp.toFixedSp(),
+                        maxLines = 1
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.CallMissed,
+                        contentDescription = stringResource(R.string.missed_call),
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
 
         AutoSizeText(
             text = displayName,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -181,51 +135,43 @@ fun ClearAllMissedCallsItem(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
 
-    val borderColor by animateColorAsState(
-        targetValue = if (isPressed) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
-        animationSpec = tween(80),
-        label = "clearAllBorderColor"
-    )
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = tween(80),
-        label = "clearAllScale"
-    )
-
-    Box(
+    Column(
         modifier = modifier
-            .width(88.dp)
-            .height(104.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(
-                width = 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(16.dp)
-            )
+            .width(MissedItemWidth)
+            .pressScale(interactionSource, 0.94f)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             ),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Clear All",
-            style = MaterialTheme.typography.labelMedium,
+        Box(
+            modifier = Modifier
+                .size(MissedAvatarSize)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.DoneAll,
+                contentDescription = stringResource(R.string.clear_all),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(38.dp)
+            )
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        AutoSizeText(
+            text = stringResource(R.string.clear_all),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -241,29 +187,26 @@ fun MissedCallsRow(
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 0.dp,
-            bottom = 6.dp
-        ),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(
             items = missedCalls,
-            key = { "missed_${it.normalizedNumber}" } // Hardened Key
+            key = { "missed_${it.normalizedNumber}" },
+            contentType = { "missed" }
         ) { missedCall ->
             MissedCallCircle(
                 name = missedCall.name,
                 photoUri = missedCall.photoUri,
                 count = missedCall.count,
+                colorKey = missedCall.name ?: missedCall.normalizedNumber,
                 onCall = { onMissedCall(missedCall) },
                 onEdit = { onMissedCallEdit(missedCall) },
                 editPressDuration = editPressDuration
             )
         }
 
-        item(key = "clear_all_missed_calls") {
+        item(key = "clear_all_missed_calls", contentType = "clear") {
             ClearAllMissedCallsItem(onClick = onClearAllClick)
         }
     }

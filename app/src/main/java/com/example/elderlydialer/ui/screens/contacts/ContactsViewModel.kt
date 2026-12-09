@@ -74,19 +74,31 @@ class ContactsViewModel @Inject constructor(
     private var frequencyMap: Map<String, Int> = emptyMap()
 
     init {
-        loadContacts(true)
+        observeContacts()
         loadCallData()
         observeRefreshEvents()
         observeSettings()
-        loadFrequencyMap()
+        observeCallStats()
     }
 
-    private fun loadFrequencyMap() {
-        viewModelScope.launch {
-            frequencyMap = callStatsRepository.getAllStats()
-                .associate { it.phoneNumber to it.callCount }
+    /**
+     * Stats are stored with the number as dialled ("0991…") while contacts are matched by the
+     * canonical form ("+963991…"), so the old map never matched and "Frequency" sort did nothing.
+     * Key by canonical number and add up the different spellings of the same number.
+     */
+    private suspend fun reloadFrequencyMap() {
+        frequencyMap = callStatsRepository.getAllStats()
+            .groupBy { PhoneNumberNormalizer.canonical(it.phoneNumber) }
+            .filterKeys { it.isNotEmpty() }
+            .mapValues { (_, stats) -> stats.sumOf { it.callCount } }
 
-            _contacts.value = sortContacts(_contacts.value, _sortMode.value)
+        _contacts.value = sortContacts(_contacts.value, _sortMode.value)
+    }
+
+    private fun observeCallStats() {
+        viewModelScope.launch {
+            // Any finished call updates the "recent" table, which is our cue to re-count.
+            callStatsRepository.getRecentStats(1).collect { reloadFrequencyMap() }
         }
     }
 
@@ -115,11 +127,10 @@ class ContactsViewModel @Inject constructor(
         }
     }
 
-    private fun loadContacts(showLoading: Boolean) {
+    /** Collected once; the repository pushes a new list whenever contacts change. */
+    private fun observeContacts() {
         viewModelScope.launch {
-            if (showLoading) {
-                _isLoading.value = true
-            }
+            _isLoading.value = true
 
             contactsRepository.getContacts().collect { list ->
                 _contacts.value = sortContacts(list, _sortMode.value)
@@ -149,8 +160,8 @@ class ContactsViewModel @Inject constructor(
     private fun observeRefreshEvents() {
         viewModelScope.launch {
             contactsRefreshBus.refreshEvents.collect {
-                loadContacts(false)
-                loadFrequencyMap()
+                contactsRepository.refresh()
+                reloadFrequencyMap()
             }
         }
     }
@@ -202,7 +213,10 @@ class ContactsViewModel @Inject constructor(
     }
 
     fun onMissedCallEdit(missedCall: MissedCall) {
-        if (missedCall.isRealContact && missedCall.contactId != null) {
+        val savedContact = missedCall.contact
+        if (savedContact != null) {
+            addEditCoordinator.editContact(savedContact)
+        } else if (missedCall.isRealContact && missedCall.contactId != null) {
             addEditCoordinator.editContact(
                 Contact(
                     id = missedCall.contactId,

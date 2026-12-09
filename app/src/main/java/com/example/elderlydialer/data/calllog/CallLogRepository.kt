@@ -12,6 +12,7 @@ import android.provider.CallLog
 import androidx.core.content.ContextCompat
 import com.example.elderlydialer.config.AppDefaults
 import com.example.elderlydialer.data.contacts.ContactsRepository
+import com.example.elderlydialer.data.contacts.ContactsSnapshot
 import com.example.elderlydialer.data.datastore.SettingsDataStore
 import com.example.elderlydialer.data.stats.CallStatsRepository
 import com.example.elderlydialer.domain.models.Contact
@@ -57,14 +58,14 @@ class CallLogRepository @Inject constructor(
 
         if (!hasPermission) {
             trySend(emptyList())
-            close()
+            awaitClose { }
             return@callbackFlow
         }
 
         val fetchAndEmit = {
             launch {
-                val missedCalls = withContext(Dispatchers.IO) { fetchMissedCalls() }
-                trySend(missedCalls)
+                val rawCalls = withContext(Dispatchers.IO) { fetchRawMissedCalls() }
+                trySend(rawCalls)
             }
         }
 
@@ -87,8 +88,12 @@ class CallLogRepository @Inject constructor(
             context.contentResolver.unregisterContentObserver(observer)
         }
     }
-        .combine(settingsDataStore.missedCallsClearedBefore) { rawCalls, clearedBefore ->
-            rawCalls.filter { it.timestamp > clearedBefore }
+        // Re-resolve names/photos whenever contacts change, not only when the call log changes.
+        .combine(contactsRepository.snapshot) { rawCalls, contacts ->
+            buildMissedCalls(rawCalls, contacts)
+        }
+        .combine(settingsDataStore.missedCallsClearedBefore) { calls, clearedBefore ->
+            calls.filter { it.timestamp > clearedBefore }
         }
         .combine(settingsDataStore.dismissedMissedCalls) { missedCalls, dismissedNumbers ->
             missedCalls.filter { missed ->
@@ -97,40 +102,31 @@ class CallLogRepository @Inject constructor(
         }
         .flowOn(Dispatchers.IO)
 
-    fun getTopContacts(): Flow<TopContacts> = callbackFlow {
-        launch {
-            val allContacts = withContext(Dispatchers.IO) { contactsRepository.getContactsSync() }
-            val contactMap = allContacts.associateBy { it.normalizedNumber }
+    /**
+     * Recent / frequent rows. Combined with the *live* contacts so that a number saved a
+     * moment ago immediately shows as the real contact (name, photo, and "edit" instead of "add").
+     */
+    fun getTopContacts(): Flow<TopContacts> = combine(
+        contactsRepository.snapshot,
+        callStatsRepository.getRecentStats(AppDefaults.RECENT_ROW_COUNT),
+        callStatsRepository.getFrequentStats(AppDefaults.TOP_CONTACTS_LIMIT)
+    ) { contacts, recentStats, frequentStats ->
+        val recentContacts = recentStats.map { stat ->
+            contacts.findByNumber(stat.phoneNumber) ?: pseudoContact(stat.phoneNumber)
+        }.distinctBy { it.normalizedNumber }
 
-            callStatsRepository.getRecentStats(AppDefaults.RECENT_ROW_COUNT).combine(
-                callStatsRepository.getFrequentStats(AppDefaults.TOP_CONTACTS_LIMIT)
-            ) { recentStats, frequentStats ->
-                var recentContacts = recentStats.map { stat ->
-                    val canonical = PhoneNumberNormalizer.canonical(stat.phoneNumber)
-                    contactMap[canonical] ?: pseudoContact(stat.phoneNumber)
-                }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
+        val frequentContacts = frequentStats.map { stat ->
+            contacts.findByNumber(stat.phoneNumber) ?: pseudoContact(stat.phoneNumber)
+        }.distinctBy { it.normalizedNumber }
 
-                var frequentContacts = frequentStats.map { stat ->
-                    val canonical = PhoneNumberNormalizer.canonical(stat.phoneNumber)
-                    contactMap[canonical] ?: pseudoContact(stat.phoneNumber)
-                }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
-
-                if (recentContacts.isEmpty() && frequentContacts.isEmpty()) {
-                    val systemTop = withContext(Dispatchers.IO) { fetchTopContactsFromSystem(contactMap) }
-                    recentContacts = systemTop.recent
-                    frequentContacts = systemTop.frequent
-                }
-
-                TopContacts(recentContacts, frequentContacts)
-            }.collect {
-                trySend(it)
-            }
+        if (recentContacts.isEmpty() && frequentContacts.isEmpty()) {
+            fetchTopContactsFromSystem(contacts)
+        } else {
+            TopContacts(recentContacts, frequentContacts)
         }
-
-        awaitClose { }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun fetchTopContactsFromSystem(contactMap: Map<String, Contact>): TopContacts {
+    private fun fetchTopContactsFromSystem(contacts: ContactsSnapshot): TopContacts {
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.READ_CALL_LOG
@@ -146,14 +142,13 @@ class CallLogRepository @Inject constructor(
             .take(AppDefaults.RECENT_ROW_COUNT)
 
         val recentContacts = recentNumbers.map { number ->
-            val canonical = PhoneNumberNormalizer.canonical(number)
-            contactMap[canonical] ?: pseudoContact(number)
+            contacts.findByNumber(number) ?: pseudoContact(number)
         }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
 
         val frequentNumbers = fetchFrequentNumbers(limit = AppDefaults.TOP_CONTACTS_LIMIT)
 
         val frequentContacts = frequentNumbers.map { canonical ->
-            contactMap[canonical] ?: pseudoContact(canonical)
+            contacts.findByNumber(canonical) ?: pseudoContact(canonical)
         }.distinctBy { it.normalizedNumber } // FIX: Prevent duplicate keys
 
         return TopContacts(
@@ -162,7 +157,7 @@ class CallLogRepository @Inject constructor(
         )
     }
 
-    private suspend fun fetchMissedCalls(): List<MissedCall> {
+    private fun fetchRawMissedCalls(): List<RawMissedCall> {
         val maxAgeMillis = System.currentTimeMillis() -
                 (AppDefaults.MISSED_CALL_MAX_AGE_HOURS * 3600 * 1000L)
 
@@ -217,9 +212,13 @@ class CallLogRepository @Inject constructor(
             }
         }
 
-        val allContacts = contactsRepository.getContactsSync()
-        val contactMap = allContacts.associateBy { it.normalizedNumber }
+        return rawCalls
+    }
 
+    private fun buildMissedCalls(
+        rawCalls: List<RawMissedCall>,
+        contacts: ContactsSnapshot
+    ): List<MissedCall> {
         val groupedByCanonical = rawCalls.groupBy { raw ->
             PhoneNumberNormalizer.canonical(raw.number)
         }
@@ -230,7 +229,7 @@ class CallLogRepository @Inject constructor(
                 val canonical = entry.key
                 val calls = entry.value
                 val latest = calls.maxByOrNull { it.date } ?: calls.first()
-                val contact = contactMap[canonical]
+                val contact = contacts.findByNumber(latest.number)
 
                 MissedCall(
                     id = latest.id,
@@ -241,7 +240,8 @@ class CallLogRepository @Inject constructor(
                     timestamp = latest.date,
                     contactId = contact?.id,
                     normalizedNumber = canonical,
-                    isRealContact = contact != null
+                    isRealContact = contact != null,
+                    contact = contact
                 )
             }
     }

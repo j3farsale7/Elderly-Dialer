@@ -62,8 +62,14 @@ class DialerViewModel @Inject constructor(
 
     private fun loadContacts() {
         viewModelScope.launch {
+            // Live list: a contact saved from here shows up in the suggestions right away.
             contactsRepository.getContacts().collect { contacts ->
-                _uiState.update { it.copy(allContacts = contacts) }
+                _uiState.update {
+                    it.copy(
+                        allContacts = contacts,
+                        searchResults = searchContacts(it.enteredNumber, contacts)
+                    )
+                }
             }
         }
     }

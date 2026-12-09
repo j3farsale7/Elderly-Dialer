@@ -1,6 +1,8 @@
 package com.example.elderlydialer
 
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.compose.rememberNavController
@@ -42,18 +45,15 @@ import com.example.elderlydialer.util.PermissionHelper
 import com.example.elderlydialer.util.RoleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import android.os.Build
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
     @Inject
     lateinit var settingsDataStore: SettingsDataStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Make the activity show over lock screen and turn screen on
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -68,7 +68,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeModeString by settingsDataStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM.name)
             val systemIsDark = isSystemInDarkTheme()
-
             val isDark = try {
                 when (ThemeMode.valueOf(themeModeString)) {
                     ThemeMode.LIGHT -> false
@@ -101,22 +100,32 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(false)
             }
 
-            val lifecycleOwner = LocalLifecycleOwner.current
+            var navigateToCall by rememberSaveable {
+                mutableStateOf(intent?.getBooleanExtra("NAVIGATE_TO_CALL", false) ?: false)
+            }
 
+            DisposableEffect(Unit) {
+                val listener = Consumer<Intent> { newIntent ->
+                    if (newIntent.getBooleanExtra("NAVIGATE_TO_CALL", false)) {
+                        navigateToCall = true
+                    }
+                }
+                addOnNewIntentListener(listener)
+                onDispose { removeOnNewIntentListener(listener) }
+            }
+
+            val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
                         isDefaultDialer = RoleHelper.isDefaultDialer(context)
                         showNotDetectedMessage = false
-
                         allPermissionsGranted = PermissionHelper.REQUIRED_PERMISSIONS.all {
                             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
                         }
                     }
                 }
-
                 lifecycleOwner.lifecycle.addObserver(observer)
-
                 onDispose {
                     lifecycleOwner.lifecycle.removeObserver(observer)
                 }
@@ -131,7 +140,6 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-
                     !isDefaultDialer && !skipDefaultDialer -> {
                         DefaultDialerSetupScreen(
                             notDetectedMessage = showNotDetectedMessage,
@@ -148,10 +156,13 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-
                     else -> {
                         val navController = rememberNavController()
-                        AppNavigation(navController = navController)
+                        AppNavigation(
+                            navController = navController,
+                            navigateToCall = navigateToCall,
+                            onNavigateToCallConsumed = { navigateToCall = false }
+                        )
                     }
                 }
             }
@@ -178,11 +189,9 @@ fun DefaultDialerSetupScreen(
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
         Text(
-            text = "ElderlyDialer works best as your default Phone app.\n\n" +
+            text = "ElderlyDialer works best as your default Phone app.\n" +
                     "1. Tap the button below.\n" +
                     "2. Choose ElderlyDialer as the Phone app.\n" +
                     "3. Return to this app.",
@@ -192,7 +201,6 @@ fun DefaultDialerSetupScreen(
 
         if (notDetectedMessage) {
             Spacer(modifier = Modifier.height(16.dp))
-
             Text(
                 text = "ElderlyDialer is not the default Phone app yet.",
                 style = MaterialTheme.typography.bodyLarge,

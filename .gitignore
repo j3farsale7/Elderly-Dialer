@@ -1,15 +1,82 @@
+# ---------------------------------------------------------------
+# Secrets & signing (NEVER commit these)
+# ---------------------------------------------------------------
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+secrets.properties
+local.properties
+.env
+.env.*
+google-services.json
+GoogleService-Info.plist
+play-store-credentials.json
+*service-account*.json
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+
+# ---------------------------------------------------------------
+# Build outputs & release artifacts
+# ---------------------------------------------------------------
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.dex
+*.idsig
+/app/release/
+/app/debug/
+output-metadata.json
+mapping.txt
+
+# ---------------------------------------------------------------
+# Gradle / Kotlin caches
+# ---------------------------------------------------------------
+.gradle/
+.kotlin/
+*.hprof
+*.log
+
+# ---------------------------------------------------------------
+# Android Studio / IntelliJ (personal, machine-specific state)
+# ---------------------------------------------------------------
 *.iml
-.gradle
-/local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
+/.idea/appInsightsSettings.xml
+/.idea/androidTestResultsUserPreferences.xml
+/.idea/studiobot.xml
+/.idea/other.xml
+/.idea/shelf
+/.idea/dictionaries
+/.idea/httpRequests
+/.idea/sonarlint
+/.idea/markdown.xml
+
+# ---------------------------------------------------------------
+# OS junk
+# ---------------------------------------------------------------
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# Local AI-assistant settings
+# ---------------------------------------------------------------
+.claude/settings.local.json

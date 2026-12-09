@@ -4,6 +4,7 @@ package com.example.elderlydialer.telecom
 import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
+import com.example.elderlydialer.data.contacts.ContactsRepository
 import com.example.elderlydialer.data.stats.CallStatsRepository
 import com.example.elderlydialer.util.NotificationHelper
 import com.example.elderlydialer.util.PhoneNumberNormalizer
@@ -31,7 +32,8 @@ data class CallUiState(
 @Singleton
 class CallManager @Inject constructor(
     private val callStatsRepository: CallStatsRepository,
-    private val notificationHelper: NotificationHelper
+    private val notificationHelper: NotificationHelper,
+    private val contactsRepository: ContactsRepository // Injected to lookup photos/names
 ) {
     private val _activeCall = MutableStateFlow<Call?>(null)
     val activeCall: StateFlow<Call?> = _activeCall.asStateFlow()
@@ -50,11 +52,8 @@ class CallManager @Inject constructor(
     private var activeCallStartTime: Long = 0L
     private var wasCallActive: Boolean = false
     private var currentCallDirection: Int = 0
-
-    // Missed call tracking
     private var wasRinging = false
     private var wasAnswered = false
-    private val missedCallCounts = mutableMapOf<String, Int>()
 
     fun addCall(call: Call) {
         _activeCall.value = call
@@ -83,15 +82,11 @@ class CallManager @Inject constructor(
                 currentCallDirection = details.callDirection
             }
 
-            if (callState == Call.STATE_RINGING) {
-                wasRinging = true
-            }
+            if (callState == Call.STATE_RINGING) wasRinging = true
 
             if (callState == Call.STATE_ACTIVE) {
                 wasAnswered = true
-                if (activeCallStartTime == 0L) {
-                    activeCallStartTime = System.currentTimeMillis()
-                }
+                if (activeCallStartTime == 0L) activeCallStartTime = System.currentTimeMillis()
                 wasCallActive = true
             }
 
@@ -102,47 +97,36 @@ class CallManager @Inject constructor(
                 details.callerDisplayName?.toString()
             }
 
-            val photoUri = if (Build.VERSION.SDK_INT >= 34) {
-                details.contactPhotoUri?.toString()
-            } else {
-                null
-            }
-
+            val photoUri = if (Build.VERSION.SDK_INT >= 34) details.contactPhotoUri?.toString() else null
             val phoneNumberUi = details.handle?.schemeSpecificPart
 
-            // Show ongoing call notification
             if (callState == Call.STATE_ACTIVE || callState == Call.STATE_DIALING || callState == Call.STATE_CONNECTING) {
                 notificationHelper.showOngoingCallNotification(callerName, phoneNumberUi, photoUri)
             }
 
-            // Handle disconnect
             if (callState == Call.STATE_DISCONNECTED) {
                 notificationHelper.clearOngoingCallNotification()
 
                 if (wasRinging && !wasAnswered) {
-                    val canonical = PhoneNumberNormalizer.canonical(phoneNumberUi)
-                    val currentCount = (missedCallCounts[canonical] ?: 0) + 1
-                    missedCallCounts[canonical] = currentCount
+                    scope.launch {
+                        val contact = contactsRepository.findContactByNumber(phoneNumberUi ?: "")
+                        val name = contact?.name ?: callerName
+                        val photo = contact?.photoUri ?: photoUri
+                        val stableId = PhoneNumberNormalizer.stableId(phoneNumberUi)
 
-                    val stableId = PhoneNumberNormalizer.stableId(phoneNumberUi)
-                    notificationHelper.showMissedCallNotification(
-                        callerName = callerName,
-                        phoneNumber = phoneNumberUi ?: "Unknown",
-                        photoUri = photoUri,
-                        count = currentCount,
-                        notificationId = stableId
-                    )
+                        notificationHelper.showMissedCallNotification(
+                            callerName = name,
+                            phoneNumber = phoneNumberUi ?: "Unknown",
+                            photoUri = photo,
+                            notificationId = stableId
+                        )
+                    }
                 }
 
                 wasRinging = false
                 wasAnswered = false
 
-                val durationSeconds = if (activeCallStartTime > 0L) {
-                    (System.currentTimeMillis() - activeCallStartTime) / 1000
-                } else {
-                    0L
-                }
-
+                val durationSeconds = if (activeCallStartTime > 0L) (System.currentTimeMillis() - activeCallStartTime) / 1000 else 0L
                 val phoneNumber = details.handle?.schemeSpecificPart ?: ""
                 val callType = when {
                     currentCallDirection == Call.Details.DIRECTION_OUTGOING -> 2
@@ -153,12 +137,7 @@ class CallManager @Inject constructor(
 
                 if (phoneNumber.isNotEmpty()) {
                     scope.launch {
-                        callStatsRepository.recordCall(
-                            phoneNumber = phoneNumber,
-                            contactId = null,
-                            durationSeconds = durationSeconds,
-                            callType = callType
-                        )
+                        callStatsRepository.recordCall(phoneNumber, null, durationSeconds, callType)
                     }
                 }
 
@@ -175,9 +154,7 @@ class CallManager @Inject constructor(
                 photoUri = photoUri,
                 isOnHold = callState == Call.STATE_HOLDING
             )
-        } catch (_: Exception) {
-            // Ignore errors during call state updates.
-        }
+        } catch (_: Exception) {}
     }
 
     fun updateAudioState(muted: Boolean, route: Int, supportedRoutes: Int) {
@@ -193,7 +170,5 @@ class CallManager @Inject constructor(
         _callUiState.value = _callUiState.value.copy(photoUri = photoUri)
     }
 
-    fun clearMissedCallCount() {
-        missedCallCounts.clear()
-    }
+    fun clearMissedCallCount() {}
 }

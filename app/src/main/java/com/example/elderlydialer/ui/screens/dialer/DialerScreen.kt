@@ -1,11 +1,7 @@
-// app/src/main/java/com/example/elderlydialer/ui/screens/dialer/DialerScreen.kt
 @file:OptIn(ExperimentalFoundationApi::class)
 
 package com.example.elderlydialer.ui.screens.dialer
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,49 +10,59 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.elderlydialer.R
 import com.example.elderlydialer.domain.models.Contact
 import com.example.elderlydialer.ui.components.AutoSizeText
-import com.example.elderlydialer.ui.components.contactPress
+import com.example.elderlydialer.ui.components.BigButton
+import com.example.elderlydialer.ui.components.CircleActionButton
+import com.example.elderlydialer.ui.components.ContactAvatar
+import com.example.elderlydialer.ui.components.Spacing
+import com.example.elderlydialer.ui.components.pressScale
+import com.example.elderlydialer.ui.components.toFixedSp
 import com.example.elderlydialer.ui.theme.AnswerGreen
 import com.example.elderlydialer.ui.theme.ElderlyDialerTheme
+import com.example.elderlydialer.ui.theme.Sim1Color
+import com.example.elderlydialer.ui.theme.Sim2Color
 import com.example.elderlydialer.util.SimInfo
 
 private val dialKeysWithLetters = listOf(
@@ -74,13 +80,11 @@ fun DialerScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val availableSims by viewModel.availableSims.collectAsState()
-    val editMs by viewModel.longPressEditMs.collectAsState()
 
     DialerScreenContent(
         enteredNumber = uiState.enteredNumber,
         searchResults = uiState.searchResults,
         availableSims = availableSims,
-        editPressDuration = editMs,
         onDigit = viewModel::onDigit,
         onBackspace = viewModel::onBackspace,
         onLongBackspace = viewModel::onLongBackspace,
@@ -90,7 +94,6 @@ fun DialerScreen(
         onCallClick = viewModel::onCallPressed,
         onCallWithSim = viewModel::onCallWithSim,
         onContactSelected = viewModel::onContactSelected,
-        onContactEdit = viewModel::onContactEdit,
         modifier = modifier
     )
 }
@@ -100,7 +103,6 @@ fun DialerScreenContent(
     enteredNumber: String,
     searchResults: List<Contact>,
     availableSims: List<SimInfo>,
-    editPressDuration: Long,
     onDigit: (String) -> Unit,
     onBackspace: () -> Unit,
     onLongBackspace: () -> Unit,
@@ -110,7 +112,6 @@ fun DialerScreenContent(
     onCallClick: () -> Unit,
     onCallWithSim: (Int) -> Unit,
     onContactSelected: (Contact) -> Unit,
-    onContactEdit: (Contact) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val displayResults = searchResults.take(2)
@@ -120,108 +121,130 @@ fun DialerScreenContent(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        // ===== TOP BAR =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = Spacing.l, vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable(onClick = onOpenContactsSearch),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable(onClick = onAddClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.PersonAdd, contentDescription = "Add contact", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
-            }
+            CircleActionButton(
+                icon = Icons.Default.Search,
+                contentDescription = stringResource(R.string.search),
+                onClick = onOpenContactsSearch
+            )
+            CircleActionButton(
+                icon = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings),
+                onClick = onSettingsClick,
+                size = 52.dp,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            CircleActionButton(
+                icon = Icons.Default.PersonAdd,
+                contentDescription = stringResource(R.string.add_contact),
+                onClick = onAddClick
+            )
         }
 
+        // ===== MATCHING CONTACTS (fixed height so the keypad never jumps) =====
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(112.dp)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .height(140.dp)
+                .padding(horizontal = Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
             displayResults.forEach { contact ->
-                DialerSearchResultRow(
-                    contact = contact,
-                    onCall = { onContactSelected(contact) },
-                    onEdit = { onContactEdit(contact) },
-                    editPressDuration = editPressDuration
-                )
+                DialerSearchResultRow(contact = contact, onClick = { onContactSelected(contact) })
             }
         }
 
+        // ===== NUMBER + DELETE =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+                .height(72.dp)
+                .padding(horizontal = Spacing.xl),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            // Phone numbers are always left-to-right, even in Arabic.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 AutoSizeText(
-                    text = enteredNumber.ifEmpty { "" },
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 36.sp),
-                    color = if (enteredNumber.isEmpty()) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.onSurface
+                    text = enteredNumber,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 40.dp.toFixedSp(),
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    minFontSize = 18.sp,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            DeleteButton(onClick = onBackspace, onLongClick = onLongBackspace)
+            Spacer(Modifier.size(Spacing.m))
+            BackspaceButton(
+                visible = enteredNumber.isNotEmpty(),
+                onClick = onBackspace,
+                onLongClick = onLongBackspace
+            )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        // ===== DIAL PAD: keys sized from the space actually available =====
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.xl, vertical = Spacing.s),
+                contentAlignment = Alignment.Center
+            ) {
+                val gap = 14.dp
+                val keySize: Dp = min(
+                    (maxWidth - gap * 2) / 3,
+                    (maxHeight - gap * 3) / 4
+                ).coerceAtMost(96.dp)
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp),
-            verticalArrangement = Arrangement.SpaceEvenly
-        ) {
-            for (rowKeys in dialKeysWithLetters.chunked(3)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    rowKeys.forEach { (key, letters) ->
-                        if (key == "0") {
-                            DialPadButton(label = key, subLabel = letters, onClick = { onDigit("0") }, onLongClick = { onDigit("+") })
-                        } else {
-                            DialPadButton(label = key, subLabel = letters.ifEmpty { null }, onClick = { onDigit(key) }, onLongClick = null)
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    for (rowKeys in dialKeysWithLetters.chunked(3)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            rowKeys.forEach { (key, letters) ->
+                                DialPadButton(
+                                    label = key,
+                                    subLabel = letters.ifEmpty { null },
+                                    size = keySize,
+                                    onClick = { onDigit(key) },
+                                    onLongClick = if (key == "0") ({ onDigit("+") }) else null
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
+        // ===== CALL BUTTON(S) =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = Spacing.xl, vertical = Spacing.l),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
             if (availableSims.size >= 2) {
-                SimCallButton(simIndex = 1, simColor = Color(0xFFD32F2F), onClick = { onCallWithSim(0) }, modifier = Modifier.weight(1f))
-                SimCallButton(simIndex = 2, simColor = Color(0xFFF57C00), onClick = { onCallWithSim(1) }, modifier = Modifier.weight(1f))
+                SimCallButton(simIndex = 1, simColor = Sim1Color, onClick = { onCallWithSim(0) }, modifier = Modifier.weight(1f))
+                SimCallButton(simIndex = 2, simColor = Sim2Color, onClick = { onCallWithSim(1) }, modifier = Modifier.weight(1f))
             } else {
-                DialCallButton(text = "Call", containerColor = AnswerGreen, onClick = onCallClick, modifier = Modifier.fillMaxWidth())
+                BigButton(
+                    text = stringResource(R.string.call),
+                    icon = Icons.Default.Call,
+                    onClick = onCallClick,
+                    containerColor = AnswerGreen,
+                    contentColor = Color.White,
+                    shape = CircleShape
+                )
             }
         }
     }
@@ -230,119 +253,154 @@ fun DialerScreenContent(
 @Composable
 private fun SimCallButton(simIndex: Int, simColor: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(targetValue = if (isPressed) 0.92f else 1f, animationSpec = tween(80), label = "simCallScale")
-    val elevation by animateDpAsState(targetValue = if (isPressed) 2.dp else 8.dp, animationSpec = tween(80), label = "simCallElevation")
-
-    Box(
+    Row(
         modifier = modifier
-            .height(72.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(elevation, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 76.dp)
+            .pressScale(interactionSource, 0.95f)
+            .clip(CircleShape)
             .background(AnswerGreen)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = Spacing.m),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Default.SimCard, contentDescription = null, modifier = Modifier.size(22.dp), tint = simColor)
-            Text(text = "SIM $simIndex", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+        Icon(Icons.Default.Call, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.size(Spacing.s))
+        // The SIM number sits in a coloured circle: works without reading.
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(simColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = simIndex.toString(),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.dp.toFixedSp()
+            )
         }
     }
 }
 
 @Composable
-private fun DialerSearchResultRow(contact: Contact, onCall: () -> Unit, onEdit: () -> Unit, editPressDuration: Long, modifier: Modifier = Modifier) {
+private fun DialerSearchResultRow(contact: Contact, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val borderColor = if (isPressed) MaterialTheme.colorScheme.primary else Color.Transparent
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-            .contactPress(interactionSource = interactionSource, onCall = onCall, onEdit = onEdit, editPressDuration = editPressDuration)
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .height(64.dp)
+            .pressScale(interactionSource, 0.97f)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(imageVector = Icons.Default.Person, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-        }
+        ContactAvatar(
+            name = contact.name,
+            photoUri = contact.photoUri,
+            shape = MaterialTheme.shapes.extraSmall,
+            modifier = Modifier.size(52.dp)
+        )
         Column(modifier = Modifier.weight(1f)) {
-            AutoSizeText(text = contact.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            AutoSizeText(text = contact.phoneNumber, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AutoSizeText(
+                text = contact.name,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth()
+            )
+            AutoSizeText(
+                text = contact.phoneNumber,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
+        Icon(Icons.Default.Call, contentDescription = null, tint = AnswerGreen, modifier = Modifier.size(28.dp))
     }
 }
 
 @Composable
-private fun DialPadButton(label: String, subLabel: String?, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun DialPadButton(
+    label: String,
+    subLabel: String?,
+    size: Dp,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(targetValue = if (isPressed) 0.88f else 1f, animationSpec = tween(80), label = "dialScale")
-    val elevation by animateDpAsState(targetValue = if (isPressed) 1.dp else 6.dp, animationSpec = tween(80), label = "dialElevation")
 
     Box(
-        modifier = modifier
-            .size(72.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(elevation, CircleShape)
+        modifier = Modifier
+            .size(size)
+            .pressScale(interactionSource, 0.9f)
             .clip(CircleShape)
-            .background(if (isPressed) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceVariant)
-            .combinedClickable(interactionSource = interactionSource, indication = null, onClick = onClick, onLongClick = onLongClick),
+            .background(
+                if (isPressed) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surface
+            )
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         contentAlignment = Alignment.Center
     ) {
+        // Sizes are fractions of the key, NOT system-font based: they can never overflow it.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = label, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = label,
+                fontSize = (size * 0.42f).toFixedSp(),
+                lineHeight = (size * 0.46f).toFixedSp(),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
             if (subLabel != null) {
-                Text(text = subLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), letterSpacing = 1.sp)
+                Text(
+                    text = subLabel,
+                    fontSize = (size * 0.13f).toFixedSp(),
+                    lineHeight = (size * 0.15f).toFixedSp(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing = 1.sp,
+                    maxLines = 1
+                )
             }
         }
     }
 }
 
 @Composable
-private fun DeleteButton(onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun BackspaceButton(visible: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(targetValue = if (isPressed) 0.85f else 1f, animationSpec = tween(80), label = "deleteScale")
-
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(64.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(if (isPressed) 1.dp else 4.dp, CircleShape)
+            .pressScale(interactionSource, 0.88f)
             .clip(CircleShape)
-            .background(if (isPressed) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceVariant)
-            .combinedClickable(interactionSource = interactionSource, indication = null, onClick = onClick, onLongClick = onLongClick),
+            .background(if (visible) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = visible,
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(imageVector = Icons.Default.Backspace, contentDescription = "Delete", modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun DialCallButton(text: String, containerColor: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(targetValue = if (isPressed) 0.92f else 1f, animationSpec = tween(80), label = "callScale")
-    val elevation by animateDpAsState(targetValue = if (isPressed) 2.dp else 8.dp, animationSpec = tween(80), label = "callElevation")
-
-    Box(
-        modifier = modifier
-            .height(72.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(elevation, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isPressed) containerColor.copy(alpha = 0.8f) else containerColor)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Default.Call, contentDescription = null, modifier = Modifier.size(22.dp), tint = Color.White)
-            Text(text = text, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+        if (visible) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Backspace,
+                contentDescription = "Delete",
+                modifier = Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -352,9 +410,21 @@ private fun DialCallButton(text: String, containerColor: Color, onClick: () -> U
 fun DialerScreenContentPreview() {
     ElderlyDialerTheme {
         DialerScreenContent(
-            enteredNumber = "+123456789", searchResults = emptyList(), availableSims = emptyList(), editPressDuration = 500L,
-            onDigit = {}, onBackspace = {}, onLongBackspace = {}, onAddClick = {}, onOpenContactsSearch = {}, onSettingsClick = {},
-            onCallClick = {}, onCallWithSim = {}, onContactSelected = {}, onContactEdit = {}
+            enteredNumber = "+123456789", searchResults = emptyList(), availableSims = emptyList(),
+            onDigit = {}, onBackspace = {}, onLongBackspace = {}, onAddClick = {}, onOpenContactsSearch = {},
+            onSettingsClick = {}, onCallClick = {}, onCallWithSim = {}, onContactSelected = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 560, fontScale = 1.5f)
+@Composable
+fun DialerScreenSmallBigFontPreview() {
+    ElderlyDialerTheme {
+        DialerScreenContent(
+            enteredNumber = "0991234567", searchResults = emptyList(), availableSims = emptyList(),
+            onDigit = {}, onBackspace = {}, onLongBackspace = {}, onAddClick = {}, onOpenContactsSearch = {},
+            onSettingsClick = {}, onCallClick = {}, onCallWithSim = {}, onContactSelected = {}
         )
     }
 }

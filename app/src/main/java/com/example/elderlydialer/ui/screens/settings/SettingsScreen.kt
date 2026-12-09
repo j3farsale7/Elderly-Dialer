@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import com.example.elderlydialer.ui.components.AutoSizeText
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +75,7 @@ fun SettingsScreenContent(
     onSortModeSelected: (SortMode) -> Unit
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AppTopBar(
                 title = "Settings",
@@ -178,7 +184,8 @@ fun SettingsScreenContent(
 
                 LargeButton(
                     text = "Advanced Settings & Modes",
-                    onClick = onNavigateToAdvanced
+                    onClick = onNavigateToAdvanced,
+                    icon = Icons.Default.Tune
                 )
 
                 SettingsSectionTitle("Privacy")
@@ -197,8 +204,8 @@ fun SettingsScreenContent(
 fun SettingsSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 8.dp)
     )
 }
@@ -214,8 +221,9 @@ fun SettingSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
             .clickable { onCheckedChange(!checked) }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -227,7 +235,7 @@ fun SettingSwitchRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
@@ -237,6 +245,7 @@ fun SettingSwitchRow(
             )
         }
 
+        Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
             onCheckedChange = null
@@ -253,8 +262,8 @@ fun ChoiceButton(
 ) {
     Box(
         modifier = modifier
-            .height(64.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 64.dp)
+            .clip(MaterialTheme.shapes.medium)
             .background(
                 if (selected) {
                     MaterialTheme.colorScheme.primaryContainer
@@ -269,12 +278,12 @@ fun ChoiceButton(
                 } else {
                     MaterialTheme.colorScheme.outlineVariant
                 },
-                shape = RoundedCornerShape(16.dp)
+                shape = MaterialTheme.shapes.medium
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        AutoSizeText(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             color = if (selected) {
@@ -282,7 +291,8 @@ fun ChoiceButton(
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
         )
     }
 }

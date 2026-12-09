@@ -11,7 +11,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import com.example.elderlydialer.MainActivity
-import com.example.elderlydialer.config.AppDefaults
+import com.example.elderlydialer.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,8 +22,7 @@ class NotificationHelper @Inject constructor(
 ) {
     private val ongoingChannelId = "ongoing_call_channel"
     private val missedChannelId = "missed_calls_channel"
-
-    private val ongoingNotificationId = AppDefaults.ONGOING_CALL_NOTIFICATION_ID
+    private val ongoingNotificationId = 2001
 
     private fun createChannels() {
         val notificationManager = context.getSystemService(NotificationManager::class.java)
@@ -31,10 +30,12 @@ class NotificationHelper @Inject constructor(
         val ongoingChannel = NotificationChannel(
             ongoingChannelId,
             "Ongoing Calls",
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_HIGH // Top Priority
         ).apply {
             description = "Shows when a call is active"
             setShowBadge(false)
+            setSound(null, null) // Silent but high priority visually
+            enableVibration(false)
         }
 
         val missedChannel = NotificationChannel(
@@ -54,6 +55,7 @@ class NotificationHelper @Inject constructor(
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("NAVIGATE_TO_CALL", true) // Deep link to Call Screen
         }
         val pendingIntent = PendingIntent.getActivity(
             context, 0, intent,
@@ -66,9 +68,9 @@ class NotificationHelper @Inject constructor(
         val builder = NotificationCompat.Builder(context, ongoingChannelId)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(title)
-            .setContentText("Ongoing call")
+            .setContentText(context.getString(R.string.ongoing_call))
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_HIGH) // Top Priority
             .setContentIntent(pendingIntent)
             .setCategory(NotificationCompat.CATEGORY_CALL)
 
@@ -89,7 +91,6 @@ class NotificationHelper @Inject constructor(
         callerName: String?,
         phoneNumber: String,
         photoUri: String?,
-        count: Int,
         notificationId: Int
     ) {
         createChannels()
@@ -103,22 +104,27 @@ class NotificationHelper @Inject constructor(
         )
 
         val title = callerName ?: phoneNumber
-        val text = if (count > 1) "$count missed calls" else "Missed call"
+        val text = context.getString(R.string.missed_call)
         val photo = loadBitmapFromUri(photoUri)
 
         val builder = NotificationCompat.Builder(context, missedChannelId)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(title)
             .setContentText(text)
-            .setNumber(count)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
-            .setGroup(AppDefaults.MISSED_CALL_NOTIFICATION_GROUP)
 
         if (photo != null) {
             builder.setLargeIcon(photo)
+            builder.setStyle(
+                NotificationCompat.BigPictureStyle()
+                    .bigPicture(photo)
+                    .bigLargeIcon(null as Bitmap?) // Hides small icon when expanded
+            )
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
         }
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
