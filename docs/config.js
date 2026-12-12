@@ -60,9 +60,19 @@ window.SITE_CONFIG = {
   // Upload each video to YouTube (Public or Unlisted), then paste
   // its link below. Titles are in the language files under
   // "videos" > "titles", matched by "id".
-  showVideos: false,
+  showVideos: true,
   videos: [
-    { id: "intro", youtube: "https://www.youtube.com/watch?v=VIDEO_ID" }
+    // { id: "intro", youtube: "https://www.youtube.com/watch?v=VIDEO_ID" },
+    { id: "video1",  youtube: "https://youtube.com/shorts/ue-Z9lE16QY" },  // Every family has a tech guy… then Grandma needed me
+    { id: "video2",  youtube: "https://youtube.com/shorts/pLP-BGXFn8E" },  // Grandma called the butcher by mistake… and ordered meat
+    { id: "video3",  youtube: "https://youtube.com/shorts/WZJwodBrOPE" },  // I searched Google Play for Grandma… not one worked
+    { id: "video4",  youtube: "https://youtube.com/shorts/1tEt9BMzsOY" },  // I'd never built an app… I learned for Grandma's smile
+    { id: "video5",  youtube: "https://youtube.com/shorts/5ChNeE55k_A" },  // Why is this app free? What's the catch?
+    { id: "video6",  youtube: "https://youtube.com/shorts/Kmqigyw_FQM" },  // His glasses need glasses… one tap fixes it
+    { id: "video7",  youtube: "https://youtube.com/shorts/FCAgaAphRNY" },  // Race: who can add a contact faster?
+    { id: "video8",  youtube: "https://youtube.com/shorts/WXaMlmFJIdM" },  // Grandma shouldn't learn the phone. It should learn her
+    { id: "video9",  youtube: "https://youtube.com/shorts/aUaTayBhNoM" },  // 3 missed calls… and Grandma never saw them
+    { id: "video10", youtube: "https://youtube.com/shorts/mmTIF1z7Snw" }   // My phone still rings… but now for a better reason
   ],
 
   // ---------- Links ----------
