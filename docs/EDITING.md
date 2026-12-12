@@ -10,7 +10,7 @@ with the pencil icon and press **Commit changes**.
 | Change any wording | `lang/en.json` (English) and `lang/ar.json` (Arabic) |
 | Turn on the Google Play button | `config.js`: paste the Play link into `googlePlayUrl` |
 | Change the APK link, version or size | `config.js`: `apkUrl`, `version`, `apkSize` |
-| Show the Videos section | `config.js`: set `showVideos: true` and paste YouTube links into `videos` |
+| Show the Videos section | `config.js`: set `showVideos: true` and paste YouTube links into `videos`, with `lang` set to `"en"` or `"ar"` |
 | Replace a screenshot | Upload a new image into `images/screenshots/` with the same file name (or change the file name in `config.js`) |
 | Add or remove a screenshot | `config.js`: `screenshots` list, then add its caption in both language files |
 | Change colours | `assets/style.css`: the `:root` block at the top |
@@ -42,6 +42,11 @@ add `fileAr` to an entry in `config.js`:
 
 Upload to YouTube (Public or Unlisted). The page shows a light thumbnail and
 loads the YouTube player only when a visitor taps play, so the page stays fast.
+
+Each line in `videos` has a `lang`: `"en"` shows the video only on the English
+site, `"ar"` only on the Arabic site, and `"all"` on both. The holders are
+vertical (9:16) to fit YouTube Shorts. Titles go in both language files under
+`videos` > `titles`, matched by `id` (titles for videos 1 to 10 are already there).
 
 ## Google Play button
 

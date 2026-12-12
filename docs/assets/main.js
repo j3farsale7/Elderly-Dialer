@@ -124,7 +124,11 @@
   }
 
   function renderVideos() {
-    var videos = (CONFIG.videos || []).filter(function (v) { return youtubeId(v.youtube); });
+    // Show only the videos for the current language ("all" or no lang = both).
+    var videos = (CONFIG.videos || []).filter(function (v) {
+      var lang = String(v.lang || "all").toLowerCase();
+      return youtubeId(v.youtube) && (lang === "all" || lang === current);
+    });
     var show = CONFIG.showVideos === true && videos.length > 0;
     $("videos").hidden = !show;
     document.querySelectorAll("[data-videos-only]").forEach(function (el) { el.hidden = !show; });
@@ -227,7 +231,7 @@
       if (poster) {
         var id = poster.getAttribute("data-yt");
         var frame = document.createElement("iframe");
-        frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&hl=" + current;
+        frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&hl=" + current;
         frame.title = poster.getAttribute("aria-label") || "YouTube video";
         frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
         frame.allowFullscreen = true;

@@ -58,21 +58,34 @@ window.SITE_CONFIG = {
   // ---------- Videos ----------
   // Set showVideos to true to show the Videos section.
   // Upload each video to YouTube (Public or Unlisted), then paste
-  // its link below. Titles are in the language files under
-  // "videos" > "titles", matched by "id".
+  // its link below (Shorts links work as they are).
+  //   id:      links to the title in lang/en.json and lang/ar.json
+  //            (under "videos" > "titles").
+  //   lang:    "en" = shown only on the English site,
+  //            "ar" = shown only on the Arabic site,
+  //            "all" = shown on both.
+  //   youtube: the YouTube link.
+  // To remove a video, delete its whole line.
   showVideos: true,
   videos: [
-    // { id: "intro", youtube: "https://www.youtube.com/watch?v=VIDEO_ID" },
-    { id: "video1",  youtube: "https://youtube.com/shorts/ue-Z9lE16QY" },  // Every family has a tech guy… then Grandma needed me
-    { id: "video2",  youtube: "https://youtube.com/shorts/pLP-BGXFn8E" },  // Grandma called the butcher by mistake… and ordered meat
-    { id: "video3",  youtube: "https://youtube.com/shorts/WZJwodBrOPE" },  // I searched Google Play for Grandma… not one worked
-    { id: "video4",  youtube: "https://youtube.com/shorts/1tEt9BMzsOY" },  // I'd never built an app… I learned for Grandma's smile
-    { id: "video5",  youtube: "https://youtube.com/shorts/5ChNeE55k_A" },  // Why is this app free? What's the catch?
-    { id: "video6",  youtube: "https://youtube.com/shorts/Kmqigyw_FQM" },  // His glasses need glasses… one tap fixes it
-    { id: "video7",  youtube: "https://youtube.com/shorts/FCAgaAphRNY" },  // Race: who can add a contact faster?
-    { id: "video8",  youtube: "https://youtube.com/shorts/WXaMlmFJIdM" },  // Grandma shouldn't learn the phone. It should learn her
-    { id: "video9",  youtube: "https://youtube.com/shorts/aUaTayBhNoM" },  // 3 missed calls… and Grandma never saw them
-    { id: "video10", youtube: "https://youtube.com/shorts/mmTIF1z7Snw" }   // My phone still rings… but now for a better reason
+    // { id: "intro", lang: "all", youtube: "https://www.youtube.com/watch?v=VIDEO_ID" },
+
+    // English videos
+    { id: "video1", lang: "en", youtube: "https://youtube.com/shorts/pLP-BGXFn8E" },  // Every family has a tech guy… then Grandma needed me
+    { id: "video2", lang: "en", youtube: "https://youtube.com/shorts/1tEt9BMzsOY" },  // Grandma called the butcher by mistake… and ordered meat
+    { id: "video3", lang: "en", youtube: "https://youtube.com/shorts/Kmqigyw_FQM" },  // I searched Google Play for Grandma… not one worked
+    { id: "video4", lang: "en", youtube: "https://youtube.com/shorts/WXaMlmFJIdM" },  // I'd never built an app… I learned for Grandma's smile
+    { id: "video5", lang: "en", youtube: "https://youtube.com/shorts/mmTIF1z7Snw" },  // Why is this app free? What's the catch?
+
+    // Arabic videos
+    { id: "video1", lang: "ar", youtube: "https://youtube.com/shorts/ue-Z9lE16QY" },  // كل عيلة فيها تقني… وستّي احتاجتني
+    { id: "video2", lang: "ar", youtube: "https://youtube.com/shorts/WZJwodBrOPE" },  // ستّي اتصلت باللحّام بالغلط… وطلبت كيلو لحمة
+    { id: "video3", lang: "ar", youtube: "https://youtube.com/shorts/5ChNeE55k_A" },  // دوّرت بـ Google Play على تطبيق لستّي… ولا واحد
+    { id: "video4", lang: "ar", youtube: "https://youtube.com/shorts/FCAgaAphRNY" },  // ما عمري عملت تطبيق… بس عملتو مشان ضحكة ستّي
+    { id: "video5", lang: "ar", youtube: "https://youtube.com/shorts/aUaTayBhNoM" }   // ليش التطبيق ببلاش؟ وين اللعبة؟
+
+    // Videos 6 to 10: when uploaded, add a line for each, like the ones
+    // above (put a comma at the end of the line before it).
   ],
 
   // ---------- Links ----------

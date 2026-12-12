@@ -127,7 +127,17 @@
     "title": "See how it works",
     "play": "Play video",
     "titles": {
-      "intro": "Elderly Dialer in one minute"
+      "intro": "Elderly Dialer in one minute",
+      "video1": "Every family has a tech guy… then Grandma needed me",
+      "video2": "Grandma called the butcher by mistake… and ordered meat",
+      "video3": "I searched Google Play for Grandma… not one worked",
+      "video4": "I'd never built an app… I learned for Grandma's smile",
+      "video5": "Why is this app free? What's the catch?",
+      "video6": "His glasses need glasses… one tap fixes it",
+      "video7": "Race: who can add a contact faster?",
+      "video8": "Grandma shouldn't learn the phone. It should learn her",
+      "video9": "3 missed calls… and Grandma never saw them",
+      "video10": "My phone still rings… but now for a better reason"
     }
   },
   "start": {
