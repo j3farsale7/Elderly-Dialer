@@ -76,16 +76,23 @@ window.SITE_CONFIG = {
     { id: "video3", lang: "en", youtube: "https://youtube.com/shorts/Kmqigyw_FQM" },  // I searched Google Play for Grandma… not one worked
     { id: "video4", lang: "en", youtube: "https://youtube.com/shorts/WXaMlmFJIdM" },  // I'd never built an app… I learned for Grandma's smile
     { id: "video5", lang: "en", youtube: "https://youtube.com/shorts/mmTIF1z7Snw" },  // Why is this app free? What's the catch?
+    { id: "video6", lang: "en", youtube: "https://youtube.com/shorts/SsEuZmYxfZM" },  // His glasses need glasses… one tap fixes it 👓
+    { id: "video7", lang: "en", youtube: "https://youtube.com/shorts/ZYLHxEdn3UE" },  // Race: who can add a contact faster? ⏱️
+    { id: "video8", lang: "en", youtube: "https://youtube.com/shorts/HUdDitFDZ14" },  // Grandma shouldn't learn the phone. It should learn her 👓
+    { id: "video9", lang: "en", youtube: "https://youtube.com/shorts/JmoC6f-gYp8" },  // 3 missed calls… and Grandma never saw them 📵
+    { id: "video10", lang: "en", youtube: "https://youtube.com/shorts/WGcDCfIbBhY" },  // My phone still rings… but now for a better reason ❤️
 
     // Arabic videos
     { id: "video1", lang: "ar", youtube: "https://youtube.com/shorts/ue-Z9lE16QY" },  // كل عيلة فيها تقني… وستّي احتاجتني
     { id: "video2", lang: "ar", youtube: "https://youtube.com/shorts/WZJwodBrOPE" },  // ستّي اتصلت باللحّام بالغلط… وطلبت كيلو لحمة
     { id: "video3", lang: "ar", youtube: "https://youtube.com/shorts/5ChNeE55k_A" },  // دوّرت بـ Google Play على تطبيق لستّي… ولا واحد
     { id: "video4", lang: "ar", youtube: "https://youtube.com/shorts/FCAgaAphRNY" },  // ما عمري عملت تطبيق… بس عملتو مشان ضحكة ستّي
-    { id: "video5", lang: "ar", youtube: "https://youtube.com/shorts/aUaTayBhNoM" }   // ليش التطبيق ببلاش؟ وين اللعبة؟
-
-    // Videos 6 to 10: when uploaded, add a line for each, like the ones
-    // above (put a comma at the end of the line before it).
+    { id: "video5", lang: "ar", youtube: "https://youtube.com/shorts/aUaTayBhNoM" },  // ليش التطبيق ببلاش؟ وين اللعبة؟
+    { id: "video6", lang: "ar", youtube: "https://youtube.com/shorts/KelmDlZV5BQ" },  // نضّاراتو بدها نضّارات… والحل بكبسة وحدة 👓
+    { id: "video7", lang: "ar", youtube: "https://youtube.com/shorts/dXmE63P_Jf8" },  // سباق: مين بيضيف رقم أسرع؟ ⏱️
+    { id: "video8", lang: "ar", youtube: "https://youtube.com/shorts/b_AkwIfmcck" },  // ستّي ما لازم تتعلّم التلفون… التلفون لازم يتعلّمها 👓
+    { id: "video9", lang: "ar", youtube: "https://youtube.com/shorts/70FLq0B3lCU" },  // خالتي اتصلت 3 مرّات… وستّي ما شافت ولا وحدة 📵
+    { id: "video10", lang: "ar", youtube: "https://youtube.com/shorts/IpoVWfyWX94" }   // تلفوني لسّا بيرن… بس هلّق لسبب تاني ❤️
   ],
 
   // ---------- Links ----------
